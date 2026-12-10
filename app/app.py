@@ -54,7 +54,7 @@ SAMPLES_DIR = ROOT / "assets" / "samples"
 
 st.set_page_config(
     page_title="VanaDrishti | Wildlife AI & Analytics",
-    page_icon="🌿",
+    page_icon=":material/forest:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -114,10 +114,10 @@ def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effects_
 
     cta_col1, cta_col2, _ = st.columns([1.2, 1.2, 3.6])
     with cta_col1:
-        if st.button("🔍 Identify an animal", use_container_width=True):
+        if st.button("Identify an animal", use_container_width=True):
             _navigate_to("Identify")
     with cta_col2:
-        if st.button("📊 Analyze a batch", use_container_width=True):
+        if st.button("Analyze a batch", use_container_width=True):
             _navigate_to("Batch and Activity")
 
     # Real metrics from outputs/*/metrics.json (never hard-coded)
@@ -172,7 +172,7 @@ def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effects_
 
 def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effects_on: bool) -> None:
     """Page 2: Two-column Identify page with pond ripple, sample buttons, donut ring, and Grad-CAM blend."""
-    st.title("🔍 Identify Wildlife Species")
+    st.title("Identify Wildlife Species")
 
     if loaded_model is None:
         _render_missing_model_notice()
@@ -299,7 +299,7 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
 
 def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> None:
     """Page 3: Stepper, sample demo batch, KPI cards, and tabbed activity/RAI analytics."""
-    st.title("📊 Batch Identification & Activity Analytics")
+    st.title("Batch Identification & Activity Analytics")
 
     if loaded_model is None:
         _render_missing_model_notice()
@@ -325,7 +325,7 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
 
     col_sb1, col_sb2 = st.columns([1.4, 3.0])
     with col_sb1:
-        if st.button("🌲 Load sample batch (Demo)", use_container_width=True):
+        if st.button("Load sample batch (Demo)", use_container_width=True):
             st.session_state["use_demo_batch"] = True
     with col_sb2:
         if files:
@@ -461,7 +461,7 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
 
 def page_model_report(cfg: dict[str, Any]) -> None:
     """Page 4: Selected model hero card, highlighted comparison table, and tabbed artifacts."""
-    st.title("📈 Model Evaluation Report")
+    st.title("Model Evaluation Report")
 
     outputs_dir = resolve_project_path(cfg, "outputs_dir")
     results_dir = resolve_project_path(cfg, "results_dir")
@@ -579,7 +579,7 @@ def page_model_report(cfg: dict[str, Any]) -> None:
 
 def page_about_ethics() -> None:
     """Page 5: Methodology timeline, 4 limitations, conservation ethics, and acknowledgements."""
-    st.title("🛡️ About, Methodology & Conservation Ethics")
+    st.title("About, Methodology & Conservation Ethics")
 
     left, right = st.columns([1.1, 1.0], gap="large")
     with left:

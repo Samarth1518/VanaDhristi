@@ -603,18 +603,23 @@ def render_sunset_scroll(effects_enabled: bool = True) -> None:
     return;
   }}
 
-  // Try parent scroll listener (same-origin); fallback to smooth 12s time-lapse
+  // Try parent scroll listener on Streamlit's [data-testid="stMain"] (same-origin); fallback to 12s time-lapse
   let parentScrollBound = false;
   try {{
     const pWin = window.parent;
     if (pWin && pWin.document) {{
+      const scEl = pWin.document.querySelector('[data-testid="stMain"]') || pWin.document.querySelector('section.main');
+      const scrollTarget = scEl || pWin;
       let ticking = false;
-      pWin.addEventListener('scroll', () => {{
+      scrollTarget.addEventListener('scroll', () => {{
         if (manualLock || ticking || document.hidden || !isVisible) return;
         ticking = true;
         requestAnimationFrame(() => {{
-          const maxScroll = Math.max(1, pWin.document.documentElement.scrollHeight - pWin.innerHeight);
-          const ratio = Math.min(1, Math.max(0, pWin.scrollY / maxScroll));
+          const maxScroll = scEl
+            ? Math.max(1, scEl.scrollHeight - scEl.clientHeight)
+            : Math.max(1, pWin.document.documentElement.scrollHeight - pWin.innerHeight);
+          const curY = scEl ? scEl.scrollTop : pWin.scrollY;
+          const ratio = Math.min(1, Math.max(0, curY / maxScroll));
           const idx = Math.min(3, Math.floor(ratio * 4));
           applyPhase(idx);
           ticking = false;

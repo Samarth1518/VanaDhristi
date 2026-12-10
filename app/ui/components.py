@@ -9,17 +9,29 @@ from typing import Any, Optional
 import streamlit as st
 
 SPECIES_META: dict[str, dict[str, str]] = {
-    "tiger": {"emoji": "🐅", "iucn": "Endangered"},
-    "leopard": {"emoji": "🐆", "iucn": "Vulnerable"},
-    "asian_elephant": {"emoji": "🐘", "iucn": "Endangered"},
-    "indian_gaur": {"emoji": "🐃", "iucn": "Vulnerable"},
-    "chital": {"emoji": "🦌", "iucn": ""},
-    "sambar": {"emoji": "🦌", "iucn": "Vulnerable"},
-    "sloth_bear": {"emoji": "🐻", "iucn": "Vulnerable"},
-    "wild_boar": {"emoji": "🐗", "iucn": ""},
-    "dhole": {"emoji": "🦊", "iucn": "Endangered"},
-    "jungle_cat": {"emoji": "🐈", "iucn": ""},
+    "tiger": {"code": "PT", "iucn": "Endangered"},
+    "leopard": {"code": "PP", "iucn": "Vulnerable"},
+    "asian_elephant": {"code": "EM", "iucn": "Endangered"},
+    "indian_gaur": {"code": "BG", "iucn": "Vulnerable"},
+    "chital": {"code": "AA", "iucn": ""},
+    "sambar": {"code": "RU", "iucn": "Vulnerable"},
+    "sloth_bear": {"code": "MU", "iucn": "Vulnerable"},
+    "wild_boar": {"code": "SS", "iucn": ""},
+    "dhole": {"code": "CA", "iucn": "Endangered"},
+    "jungle_cat": {"code": "FC", "iucn": ""},
 }
+
+
+def _species_svg_icon() -> str:
+    """Return a clean inline SVG wildlife track icon."""
+    return (
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3E7C54" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<circle cx="6.5" cy="8.5" r="1.4"/><circle cx="10.5" cy="5.5" r="1.4"/>'
+        '<circle cx="14.5" cy="5.5" r="1.4"/><circle cx="18.5" cy="8.5" r="1.4"/>'
+        '<path d="M8.5 14.5c0-2 1.8-3.5 4-3.5s4 1.5 4 3.5c0 1.8-1.2 3-2.5 3-.8 0-1.2-.3-1.5-.3s-.7.3-1.5.3c-1.3 0-2.5-1.2-2.5-3z"/>'
+        "</svg>"
+    )
 
 
 def render_sidebar_brand() -> None:
@@ -27,7 +39,12 @@ def render_sidebar_brand() -> None:
     st.markdown(
         """
         <div class="vd-sidebar-glass">
-            <div class="vd-sidebar-brand">🌿 VanaDrishti</div>
+            <div class="vd-sidebar-brand" style="display:flex;align-items:center;gap:0.45rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FB069" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><circle cx="11" cy="11" r="2.5"/>
+                </svg>
+                <span>VanaDrishti</span>
+            </div>
             <div class="vd-sidebar-sub">Indian Wildlife Camera-Trap AI</div>
         </div>
         """,
@@ -64,7 +81,7 @@ def render_species_grid(species_list: list[dict[str, Any]]) -> None:
     cols = st.columns(5)
     for idx, sp in enumerate(species_list):
         slug = sp["slug"]
-        meta = SPECIES_META.get(slug, {"emoji": "🐾", "iucn": ""})
+        meta = SPECIES_META.get(slug, {"code": "SP", "iucn": ""})
         tag_html = ""
         if meta["iucn"]:
             tag_cls = "vd-tag vd-tag-amber" if meta["iucn"] == "Endangered" else "vd-tag"
@@ -73,7 +90,10 @@ def render_species_grid(species_list: list[dict[str, Any]]) -> None:
             st.markdown(
                 f"""
                 <div class="vd-species-card">
-                    <div style="font-size:1.55rem;line-height:1;">{meta['emoji']}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        {_species_svg_icon()}
+                        <span class="vd-mono" style="font-size:0.72rem;color:#3A5243;">{meta['code']}</span>
+                    </div>
                     <div class="vd-species-title">{sp['common_name']}</div>
                     <div class="vd-species-sci">{sp['scientific_name']}</div>
                     {tag_html}
