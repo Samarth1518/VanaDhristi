@@ -34,20 +34,38 @@ def _species_svg_icon() -> str:
     )
 
 
+def _load_logo_b64(filename: str) -> str:
+    """Return base64 string for an image in assets/logos/, or empty string if missing."""
+    logo_path = Path(__file__).resolve().parent.parent.parent / "assets" / "logos" / filename
+    if not logo_path.exists():
+        return ""
+    return base64.b64encode(logo_path.read_bytes()).decode("ascii")
+
+
 def render_sidebar_brand() -> None:
-    """Render glassmorphism brand header in the forest sidebar."""
+    """Render glassmorphism brand header in the forest sidebar with the green VanaDrishti logo."""
+    logo_b64 = _load_logo_b64("logo_green.jpg")
+    if logo_b64:
+        icon_html = (
+            f'<img src="data:image/jpeg;base64,{logo_b64}" alt="VanaDrishti logo" '
+            'style="width:48px;height:48px;object-fit:contain;border-radius:10px;'
+            'border:1px solid rgba(127,176,105,0.35);background:#021e05;flex-shrink:0;" />'
+        )
+    else:
+        icon_html = (
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FB069" '
+            'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><circle cx="11" cy="11" r="2.5"/></svg>'
+        )
+
     st.markdown(
-        """
-        <div class="vd-sidebar-glass">
-            <div class="vd-sidebar-brand" style="display:flex;align-items:center;gap:0.45rem;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FB069" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><circle cx="11" cy="11" r="2.5"/>
-                </svg>
-                <span>VanaDrishti</span>
-            </div>
-            <div class="vd-sidebar-sub">Indian Wildlife Camera-Trap AI</div>
-        </div>
-        """,
+        '<div class="vd-sidebar-glass">'
+        '<div style="display:flex;align-items:center;gap:0.65rem;">'
+        f"{icon_html}"
+        '<div>'
+        '<div class="vd-sidebar-brand">VanaDrishti</div>'
+        '<div class="vd-sidebar-sub">Indian Wildlife Camera-Trap AI</div>'
+        "</div></div></div>",
         unsafe_allow_html=True,
     )
 

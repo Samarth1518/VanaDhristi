@@ -105,13 +105,22 @@ def inject_theme(page_name: str = "Home") -> None:
   background: linear-gradient(135deg, rgba(31, 77, 54, 0.85), rgba(62, 124, 84, 0.85)) !important;
   border-color: rgba(127, 176, 105, 0.65) !important;
 }
-div[data-testid="stAlert"] {
-  background: rgba(7, 20, 14, 0.45) !important;
-  backdrop-filter: blur(10px);
+div[data-testid="stAlert"],
+div[data-testid="stAlert"] > div,
+[data-testid="stAlertContainer"],
+[role="alert"] {
+  background: rgba(7, 20, 14, 0.50) !important;
+  background-color: rgba(7, 20, 14, 0.50) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
   border: 1px solid rgba(246, 243, 234, 0.24) !important;
   border-left: 4px solid #7FB069 !important;
+  border-radius: 14px !important;
+  color: #F6F3EA !important;
 }
-div[data-testid="stAlert"] * {
+div[data-testid="stAlert"] *,
+[data-testid="stAlertContainer"] *,
+[role="alert"] * {
   color: #F6F3EA !important;
 }
 [data-testid="stImageCaption"],

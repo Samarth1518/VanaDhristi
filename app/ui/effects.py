@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import json
+from pathlib import Path
 import streamlit.components.v1 as components
 
 
@@ -22,6 +24,16 @@ def render_home_hero(species_names: list[str], effects_enabled: bool = True) -> 
     """Render the full-width Western Ghats forest hero with fireflies, follow-text, and flashlight mode."""
     species_json = json.dumps(species_names)
     enabled_js = "true" if effects_enabled else "false"
+
+    logo_path = Path(__file__).resolve().parent.parent.parent / "assets" / "logos" / "logo_transparent.png"
+    logo_html = ""
+    if logo_path.exists():
+        b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
+        logo_html = (
+            f'<div class="hero-logo-wrap">'
+            f'<img src="data:image/png;base64,{b64}" alt="VanaDrishti logo" class="hero-logo" />'
+            f"</div>"
+        )
 
     html = f"""
 <!DOCTYPE html>
@@ -76,8 +88,30 @@ def render_home_hero(species_names: list[str], effects_enabled: bool = True) -> 
     flex-direction: column;
     justify-content: center;
     padding: 2.2rem 2.6rem;
-    max-width: 780px;
+    max-width: 960px;
     pointer-events: none;
+  }}
+  .brand-row {{
+    display: flex;
+    align-items: center;
+    gap: 1.35rem;
+    flex-wrap: wrap;
+    margin: 0.25rem 0 0.35rem 0;
+  }}
+  .hero-logo-wrap {{
+    background: rgba(246, 243, 234, 0.92);
+    border: 1px solid rgba(127, 176, 105, 0.45);
+    border-radius: 18px;
+    padding: 10px 14px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .hero-logo {{
+    width: 112px;
+    height: auto;
+    display: block;
   }}
   .eyebrow {{
     font-family: 'JetBrains Mono', monospace;
@@ -250,7 +284,10 @@ def render_home_hero(species_names: list[str], effects_enabled: bool = True) -> 
 
   <div class="hero-content" id="heroContent">
     <div class="eyebrow">Western Ghats &bull; Indian Wildlife Camera-Trap AI</div>
-    <h1 class="hero-title" id="heroTitle" aria-label="VanaDrishti"></h1>
+    <div class="brand-row">
+      {logo_html}
+      <h1 class="hero-title" id="heroTitle" aria-label="VanaDrishti"></h1>
+    </div>
     <div class="tagline">Eyes of the Indian forest.</div>
     <p class="subline">Identify wildlife. Explain every decision. Understand when animals move.</p>
   </div>
