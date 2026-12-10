@@ -28,14 +28,57 @@ html, body, [class*="css"], p, li, td, th, button {
   color: var(--ink);
 }
 
-/* Transparent top header bar so background shows through seamlessly */
+/* Remove top navbar strip & three-dots menu while keeping sidebar toggle arrow accessible */
 [data-testid="stHeader"] {
-  background: rgba(7, 20, 14, 0.35) !important;
-  backdrop-filter: blur(8px);
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
 }
 
-[data-testid="stHeader"] * {
-  color: var(--bone) !important;
+[data-testid="stHeader"] button {
+  pointer-events: auto;
+}
+
+#MainMenu,
+[data-testid="stMainMenu"],
+[data-testid="stToolbarActions"],
+[data-testid="stAppDeployButton"],
+.stDeployButton,
+footer {
+  display: none !important;
+}
+
+/* Make sidebar collapse/expand arrow (<< / >>) bright white and clearly visible */
+[data-testid="stSidebarCollapseButton"],
+[data-testid="stExpandSidebarButton"],
+[data-testid="collapsedControl"] {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="stExpandSidebarButton"] button,
+[data-testid="collapsedControl"] button,
+[data-testid="stSidebarCollapseButton"],
+[data-testid="stExpandSidebarButton"] {
+  color: #FFFFFF !important;
+  background: rgba(7, 20, 14, 0.58) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-radius: 999px !important;
+}
+
+[data-testid="stSidebarCollapseButton"] svg,
+[data-testid="stExpandSidebarButton"] svg,
+[data-testid="collapsedControl"] svg,
+[data-testid="stSidebarCollapseButton"] path,
+[data-testid="stExpandSidebarButton"] path,
+[data-testid="collapsedControl"] path,
+[data-testid="stSidebarCollapseButton"] span,
+[data-testid="stExpandSidebarButton"] span {
+  color: #FFFFFF !important;
+  fill: #FFFFFF !important;
+  stroke: #FFFFFF !important;
 }
 
 /* Fraunces (bold serif) for headings, hero title, and big numbers */
@@ -209,13 +252,6 @@ code, pre, .vd-mono {
   font-size: 1.2rem;
   margin: 0.4rem 0 0.85rem 0;
   box-shadow: 0 6px 18px rgba(7, 20, 14, 0.22);
-}
-
-/* Hide Streamlit Deploy button & footer */
-[data-testid="stAppDeployButton"],
-.stDeployButton,
-footer {
-  display: none !important;
 }
 
 button:focus-visible,
@@ -446,9 +482,9 @@ input:focus-visible,
 }
 
 .vd-kpi-value {
-  font-size: clamp(1.15rem, 1.55vw, 1.55rem);
+  font-size: clamp(0.95rem, 1.32vw, 1.42rem);
   color: var(--forest-900);
-  line-height: 1.2;
+  line-height: 1.22;
   overflow-wrap: anywhere;
 }
 
