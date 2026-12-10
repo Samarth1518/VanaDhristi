@@ -171,20 +171,20 @@ def render_confidence_ring_card(
         f"""
         <div class="vd-glass-card" style="flex-direction:row;align-items:center;justify-content:flex-start;gap:1.25rem;margin-bottom:1rem;min-height:auto;">
             <svg width="86" height="86" viewBox="0 0 86 86" role="img" aria-label="Confidence {pct:.1f}%">
-                <circle cx="43" cy="43" r="{radius}" fill="none" stroke="#E8F1EA" stroke-width="8" />
+                <circle cx="43" cy="43" r="{radius}" fill="none" stroke="rgba(232,241,234,0.22)" stroke-width="8" />
                 <circle cx="43" cy="43" r="{radius}" fill="none" stroke="{ring_color}" stroke-width="8"
                         stroke-linecap="round"
                         stroke-dasharray="{circumference:.1f}" stroke-dashoffset="{dash_offset:.1f}"
                         transform="rotate(-90 43 43)" />
                 <text x="43" y="47" text-anchor="middle" font-family="JetBrains Mono, monospace"
-                      font-size="14" font-weight="600" fill="#0B1F17">{pct:.0f}%</text>
+                      font-size="14" font-weight="600" fill="#F6F3EA">{pct:.0f}%</text>
             </svg>
             <div>
                 <div class="vd-kpi-label">Predicted Species</div>
-                <div class="vd-serif" style="font-size:1.75rem;font-weight:700;color:#0B1F17;line-height:1.15;">{species_name}</div>
+                <div class="vd-serif" style="font-size:1.75rem;font-weight:700;line-height:1.15;">{species_name}</div>
                 <div style="margin-top:0.4rem;">
                     <span class="{status_cls}">{status_text}</span>
-                    <span style="font-size:0.78rem;color:#3A5243;margin-left:0.5rem;">Cutoff: {threshold:.0%}</span>
+                    <span style="font-size:0.78rem;opacity:0.85;margin-left:0.5rem;">Cutoff: {threshold:.0%}</span>
                 </div>
             </div>
         </div>

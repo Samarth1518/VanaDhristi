@@ -51,4 +51,73 @@ def inject_theme(page_name: str = "Home") -> None:
 }}
 """
 
-    st.markdown(f"<style>\n{css_text}\n{bg_css}\n</style>", unsafe_allow_html=True)
+    page_override_css = ""
+    if page_name in ("Identify", "Batch and Activity"):
+        page_override_css = """
+[data-testid="stFileUploader"] > label {
+  background: rgba(7, 20, 14, 0.48) !important;
+  color: #F6F3EA !important;
+  border: 1px solid rgba(246, 243, 234, 0.25) !important;
+  backdrop-filter: blur(8px);
+}
+[data-testid="stFileUploaderDropzone"] {
+  background: rgba(7, 20, 14, 0.38) !important;
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
+  border: 2px dashed rgba(127, 176, 105, 0.65) !important;
+  color: #F6F3EA !important;
+}
+[data-testid="stFileUploaderDropzone"] *,
+[data-testid="stFileUploaderDropzone"] small,
+[data-testid="stFileUploaderDropzone"] span {
+  color: #F6F3EA !important;
+}
+[data-testid="stFileUploaderDropzone"] button {
+  background: rgba(62, 124, 84, 0.85) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(246, 243, 234, 0.3) !important;
+}
+.vd-glass-card,
+.vd-frosted-section,
+.vd-figure-card {
+  background: rgba(7, 20, 14, 0.40) !important;
+  backdrop-filter: blur(10px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(125%) !important;
+  border: 1px solid rgba(246, 243, 234, 0.24) !important;
+  color: #F6F3EA !important;
+}
+.vd-glass-card *,
+.vd-frosted-section *,
+.vd-figure-card *,
+.vd-kpi-label,
+.vd-kpi-value,
+.vd-kpi-sub,
+.vd-figure-caption {
+  color: #F6F3EA !important;
+}
+.vd-step-pill {
+  background: rgba(7, 20, 14, 0.42) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(246, 243, 234, 0.24) !important;
+  color: #F6F3EA !important;
+}
+.vd-step-pill.active {
+  background: linear-gradient(135deg, rgba(31, 77, 54, 0.85), rgba(62, 124, 84, 0.85)) !important;
+  border-color: rgba(127, 176, 105, 0.65) !important;
+}
+div[data-testid="stAlert"] {
+  background: rgba(7, 20, 14, 0.45) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(246, 243, 234, 0.24) !important;
+  border-left: 4px solid #7FB069 !important;
+}
+div[data-testid="stAlert"] * {
+  color: #F6F3EA !important;
+}
+[data-testid="stImageCaption"],
+[data-testid="stCaptionContainer"] * {
+  color: rgba(246, 243, 234, 0.9) !important;
+}
+"""
+
+    st.markdown(f"<style>\n{css_text}\n{bg_css}\n{page_override_css}\n</style>", unsafe_allow_html=True)

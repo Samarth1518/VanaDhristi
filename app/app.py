@@ -200,9 +200,9 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> N
         selected_sample_row: Optional[dict[str, Any]] = None
         if not credits_df.empty:
             render_section_heading("Or try a test-split sample")
-            btn_cols = st.columns(4)
+            btn_cols = st.columns(2)
             for idx, row in credits_df.iterrows():
-                with btn_cols[idx % 4]:
+                with btn_cols[idx % 2]:
                     if st.button(row["common_name"], key=f"sample_btn_{row['species']}", use_container_width=True):
                         st.session_state["active_sample_file"] = row["sample_file"]
 
@@ -232,15 +232,12 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> N
     with col_right:
         if pil_img is None:
             st.markdown(
-                """
-                <div class="vd-glass-card" style="min-height:auto;">
-                    <div class="vd-serif" style="font-size:1.2rem;color:#0B1F17;">Awaiting camera-trap frame</div>
-                    <p style="font-size:0.9rem;color:#3A5243;margin-top:0.4rem;">
-                        Upload a photo on the left or click any <strong>Try a sample</strong> button to view
-                        top-3 species probabilities, uncertainty status, and Grad-CAM attribution.
-                    </p>
-                </div>
-                """,
+                '<div class="vd-transparent-glass">'
+                '<div class="vd-serif" style="font-size:1.25rem;">Awaiting camera-trap frame</div>'
+                '<p style="font-size:0.9rem;margin-top:0.4rem;">'
+                "Upload a photo on the left or click any <strong>Try a sample</strong> button to view "
+                "top-3 species probabilities, uncertainty status, and Grad-CAM attribution."
+                "</p></div>",
                 unsafe_allow_html=True,
             )
             return
@@ -451,7 +448,7 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
     tab_res, tab_ev, tab_act, tab_rai = st.tabs(["Results table", "Events", "Activity patterns", "Abundance (RAI)"])
 
     with tab_res:
-        st.dataframe(det_df, use_container_width=True, hide_index=True)
+        render_glass_table(det_df)
         st.download_button(
             "Download Detections CSV",
             data=det_df.to_csv(index=False).encode("utf-8"),
@@ -460,7 +457,7 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
         )
 
     with tab_ev:
-        st.dataframe(events_df, use_container_width=True, hide_index=True)
+        render_glass_table(events_df)
         c1, c2 = st.columns(2)
         with c1:
             st.plotly_chart(apply_forest_layout(plot_species_counts(events_df)), use_container_width=True)
@@ -477,7 +474,7 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
                 }
                 for sp_name, sp_ev in events_df.groupby("species")
             ]
-            st.dataframe(pd.DataFrame(guild_rows), use_container_width=True, hide_index=True)
+            render_glass_table(pd.DataFrame(guild_rows))
 
         c_polar, c_bar = st.columns(2)
         with c_polar:
@@ -486,7 +483,7 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
             st.plotly_chart(apply_forest_layout(plot_hourly_activity(events_df, polar=False)), use_container_width=True)
 
     with tab_rai:
-        st.dataframe(rai_df, use_container_width=True, hide_index=True)
+        render_glass_table(rai_df)
         if cam_days is not None:
             st.caption(f"RAI = (Independent Events / {cam_days} camera-days) × 100")
 
