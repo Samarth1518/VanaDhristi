@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   --forest-950: #07140E;
@@ -17,15 +17,15 @@
   --ink-muted: #3A5243;
 }
 
-/* Base typography */
-html, body, [class*="css"] {
+/* Base typography: Inter for body text, tables, and buttons */
+html, body, [class*="css"], p, li, td, th, button {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: var(--ink);
   line-height: 1.62;
 }
 
 .stApp {
   background-color: var(--forest-900);
+  color: var(--ink);
 }
 
 /* Transparent top header bar so background shows through seamlessly */
@@ -38,9 +38,10 @@ html, body, [class*="css"] {
   color: var(--bone) !important;
 }
 
-h1, h2, h3, .vd-serif {
-  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
-  color: var(--forest-900);
+/* Fraunces (bold serif) for headings, hero title, and big numbers */
+h1, h2, h3, .vd-serif, .vd-kpi-value, .vd-page-title, .vd-sidebar-brand, .vd-section-heading, .vd-species-title {
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif !important;
+  font-weight: 700;
   letter-spacing: -0.015em;
 }
 
@@ -49,17 +50,106 @@ h1 {
   line-height: 1.18;
 }
 
-code, pre, .vd-mono, [data-testid="stMetricValue"] {
+code, pre, .vd-mono {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Frosted content container so sections & headings remain WCAG AA readable over HD photos */
+.vd-hand {
+  font-family: 'Caveat', cursive;
+  font-size: 1.3rem;
+  color: var(--amber);
+}
+
 .block-container {
   padding-top: 1.5rem;
   padding-bottom: 3rem;
   max-width: 1240px;
 }
 
+/* ================= TRANSPARENT DARK-GLASS SURFACES (WHITE TEXT) ================= */
+.vd-transparent-glass {
+  background: rgba(7, 20, 14, 0.44);
+  border: 1px solid rgba(246, 243, 234, 0.22);
+  border-radius: 16px;
+  padding: 1.25rem 1.45rem;
+  margin-bottom: 1rem;
+  color: #F6F3EA !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+@supports (backdrop-filter: blur(10px)) {
+  .vd-transparent-glass {
+    background: rgba(7, 20, 14, 0.36);
+    backdrop-filter: blur(10px) saturate(125%);
+    -webkit-backdrop-filter: blur(10px) saturate(125%);
+  }
+}
+
+.vd-transparent-glass *,
+.vd-transparent-glass h1,
+.vd-transparent-glass h2,
+.vd-transparent-glass h3,
+.vd-transparent-glass p,
+.vd-transparent-glass li,
+.vd-transparent-glass span,
+.vd-transparent-glass strong {
+  color: #F6F3EA !important;
+}
+
+.vd-transparent-glass a {
+  color: #7FB069 !important;
+  font-weight: 600;
+}
+
+.vd-transparent-amber {
+  border-left: 4px solid #E0A030 !important;
+  background: rgba(20, 16, 6, 0.44) !important;
+}
+
+.vd-transparent-crimson {
+  border-left: 4px solid #E06D5D !important;
+  background: rgba(26, 10, 10, 0.46) !important;
+}
+
+/* Clean transparent HTML table inside glass panels */
+.vd-glass-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+  color: #F6F3EA;
+  background: transparent;
+}
+
+.vd-glass-table th {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #E0A030 !important;
+  border-bottom: 1px solid rgba(246, 243, 234, 0.28);
+}
+
+.vd-glass-table td {
+  padding: 0.58rem 0.75rem;
+  border-bottom: 1px solid rgba(246, 243, 234, 0.12);
+  color: #F6F3EA !important;
+}
+
+.vd-glass-table tr:hover td {
+  background: rgba(127, 176, 105, 0.12);
+}
+
+.vd-best-cell {
+  background: rgba(127, 176, 105, 0.25);
+  color: #FFFFFF !important;
+  font-weight: 700;
+  border-radius: 6px;
+}
+
+/* ================= BANNERS & SECTION HEADINGS ================= */
 .vd-frosted-section {
   background: rgba(246, 243, 234, 0.88);
   border: 1px solid rgba(127, 176, 105, 0.32);
@@ -69,28 +159,20 @@ code, pre, .vd-mono, [data-testid="stMetricValue"] {
   box-shadow: 0 12px 32px rgba(7, 20, 14, 0.22);
 }
 
-@supports (backdrop-filter: blur(12px)) {
-  .vd-frosted-section {
-    background: rgba(246, 243, 234, 0.84);
-    backdrop-filter: blur(12px) saturate(130%);
-    -webkit-backdrop-filter: blur(12px) saturate(130%);
-  }
-}
-
 .vd-page-banner {
-  background: rgba(7, 20, 14, 0.78);
-  border: 1px solid rgba(127, 176, 105, 0.32);
+  background: rgba(7, 20, 14, 0.48);
+  border: 1px solid rgba(246, 243, 234, 0.22);
   border-radius: 18px;
   padding: 1.2rem 1.55rem;
   margin-bottom: 1.25rem;
-  box-shadow: 0 14px 34px rgba(7, 20, 14, 0.3);
+  box-shadow: 0 14px 34px rgba(7, 20, 14, 0.28);
 }
 
-@supports (backdrop-filter: blur(14px)) {
+@supports (backdrop-filter: blur(12px)) {
   .vd-page-banner {
-    background: rgba(7, 20, 14, 0.68);
-    backdrop-filter: blur(14px) saturate(135%);
-    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    background: rgba(7, 20, 14, 0.4);
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
   }
 }
 
@@ -104,9 +186,7 @@ code, pre, .vd-mono, [data-testid="stMetricValue"] {
 }
 
 .vd-page-title {
-  font-family: 'Fraunces', Georgia, serif;
-  font-size: clamp(1.65rem, 2.7vw, 2.3rem);
-  font-weight: 700;
+  font-size: clamp(1.7rem, 2.8vw, 2.35rem);
   color: #F6F3EA !important;
   margin: 0;
   line-height: 1.18;
@@ -114,34 +194,30 @@ code, pre, .vd-mono, [data-testid="stMetricValue"] {
 
 .vd-page-sub {
   font-size: 0.92rem;
-  color: rgba(232, 241, 234, 0.88);
+  color: rgba(232, 241, 234, 0.9);
   margin-top: 0.35rem;
   margin-bottom: 0;
 }
 
-/* Section headers placed directly over backgrounds get clean frosted pill styling */
 .vd-section-heading {
   display: inline-block;
-  background: rgba(7, 20, 14, 0.74);
+  background: rgba(7, 20, 14, 0.62);
   color: #F6F3EA !important;
   padding: 0.42rem 1rem;
   border-radius: 999px;
-  border: 1px solid rgba(127, 176, 105, 0.32);
-  font-family: 'Fraunces', Georgia, serif;
-  font-size: 1.22rem;
-  font-weight: 700;
+  border: 1px solid rgba(127, 176, 105, 0.35);
+  font-size: 1.2rem;
   margin: 0.4rem 0 0.85rem 0;
   box-shadow: 0 6px 18px rgba(7, 20, 14, 0.22);
 }
 
-/* Hide Streamlit Deploy button & footer while preserving app menu */
+/* Hide Streamlit Deploy button & footer */
 [data-testid="stAppDeployButton"],
 .stDeployButton,
 footer {
   display: none !important;
 }
 
-/* Keyboard accessibility focus rings */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -150,35 +226,35 @@ input:focus-visible,
   outline-offset: 2px !important;
 }
 
-/* ================= SIDEBAR (Deep Forest Gradient + Glass) ================= */
+/* ================= SIDEBAR (Deep Forest + Numbered JetBrains Mono Nav) ================= */
 [data-testid="stSidebar"] {
   background: linear-gradient(175deg, rgba(7, 20, 14, 0.96) 0%, rgba(11, 31, 23, 0.94) 50%, rgba(18, 48, 31, 0.94) 100%);
   color: var(--bone);
   border-right: 1px solid rgba(127, 176, 105, 0.28);
 }
 
-[data-testid="stSidebar"] * {
-  color: var(--bone);
+/* Scope sidebar bone text strictly to labels & captions — NOT inputs or buttons */
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] .stMarkdown p,
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] .stCaption,
+[data-testid="stSidebar"] small {
+  color: var(--bone) !important;
 }
 
-/* Fix inline <code> and input fields inside sidebar */
 [data-testid="stSidebar"] code,
 .vd-model-pill {
-  background: rgba(7, 20, 14, 0.85) !important;
+  background: rgba(7, 20, 14, 0.88) !important;
   color: #E8F1EA !important;
-  border: 1px solid rgba(127, 176, 105, 0.42) !important;
+  border: 1px solid rgba(127, 176, 105, 0.45) !important;
   border-radius: 6px;
   padding: 0.14rem 0.48rem;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.8rem;
 }
 
-[data-testid="stSidebar"] .stCaption,
-[data-testid="stSidebar"] small {
-  color: rgba(246, 243, 234, 0.8) !important;
-}
-
-/* Sidebar glass header & status box (max blur 14px + fallback) */
 .vd-sidebar-glass {
   background: rgba(18, 48, 31, 0.78);
   border: 1px solid rgba(127, 176, 105, 0.3);
@@ -197,9 +273,7 @@ input:focus-visible,
 }
 
 .vd-sidebar-brand {
-  font-family: 'Fraunces', Georgia, serif;
   font-size: 1.45rem;
-  font-weight: 700;
   color: var(--bone);
   margin: 0;
   line-height: 1.2;
@@ -211,48 +285,85 @@ input:focus-visible,
   margin-top: 0.2rem;
 }
 
-/* Sidebar radio nav items */
+/* Numbered JetBrains Mono uppercase sidebar nav items (01 HOME, 02 IDENTIFY...) */
+[data-testid="stSidebar"] [role="radiogroup"] {
+  counter-reset: vdnav;
+}
+
 [data-testid="stSidebar"] [role="radiogroup"] > label {
+  counter-increment: vdnav;
   border-radius: 10px;
-  padding: 0.45rem 0.7rem;
-  margin-bottom: 0.2rem;
+  padding: 0.46rem 0.7rem;
+  margin-bottom: 0.22rem;
   border: 1px solid transparent;
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+[data-testid="stSidebar"] [role="radiogroup"] > label p {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 0.76rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  color: var(--bone) !important;
+  margin: 0 !important;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] > label p::before {
+  content: "0" counter(vdnav) "  ";
+  color: #E0A030;
+  font-weight: 600;
+}
+
 [data-testid="stSidebar"] [role="radiogroup"] > label:hover {
-  background: rgba(127, 176, 105, 0.14);
+  background: rgba(127, 176, 105, 0.16);
   border-color: rgba(127, 176, 105, 0.35);
-  box-shadow: 0 0 12px rgba(127, 176, 105, 0.16);
 }
 
 [data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {
-  background: linear-gradient(90deg, rgba(62, 124, 84, 0.62), rgba(127, 176, 105, 0.28));
+  background: linear-gradient(90deg, rgba(62, 124, 84, 0.65), rgba(127, 176, 105, 0.28));
   border-color: rgba(127, 176, 105, 0.65);
   box-shadow: 0 0 14px rgba(127, 176, 105, 0.22);
 }
 
-/* Sidebar inputs (Camera Trap ID, Fallback Date, Fallback Time): crisp light surface + black text */
-[data-testid="stSidebar"] [data-testid="stTextInput"] input,
-[data-testid="stSidebar"] [data-testid="stDateInput"] input,
-[data-testid="stSidebar"] [data-testid="stTimeInput"] input,
+/* Sidebar form inputs (Camera Trap ID, Fallback Date, Fallback Time): guaranteed dark text on light bone */
 [data-testid="stSidebar"] [data-baseweb="input"],
-[data-testid="stSidebar"] [data-baseweb="input"] input,
-[data-testid="stSidebar"] [data-baseweb="select"] > div,
-[data-testid="stSidebar"] [data-baseweb="select"] span,
-[data-testid="stSidebar"] [data-baseweb="select"] input {
+[data-testid="stSidebar"] [data-baseweb="select"] > div {
   background-color: #F6F3EA !important;
-  color: #14261C !important;
-  -webkit-text-fill-color: #14261C !important;
-  border-color: rgba(127, 176, 105, 0.55) !important;
+  border: 1px solid rgba(127, 176, 105, 0.55) !important;
   border-radius: 8px !important;
 }
 
+[data-testid="stSidebar"] [data-baseweb="input"] input,
+[data-testid="stSidebar"] [data-baseweb="select"] input,
+[data-testid="stSidebar"] [data-baseweb="select"] span,
+[data-testid="stSidebar"] [data-baseweb="select"] div,
+[data-testid="stSidebar"] [data-testid="stForm"] [role="combobox"],
+[data-testid="stSidebar"] [data-testid="stForm"] [role="combobox"] *,
+[data-testid="stSidebar"] [data-testid="stForm"] input,
+[data-testid="stSidebar"] input[type="text"] {
+  color: #14261C !important;
+  -webkit-text-fill-color: #14261C !important;
+  caret-color: #14261C !important;
+}
+
 [data-testid="stSidebar"] [data-baseweb="select"] svg,
-[data-testid="stSidebar"] [data-testid="stDateInput"] svg,
-[data-testid="stSidebar"] [data-testid="stTimeInput"] svg {
+[data-testid="stSidebar"] [data-baseweb="input"] svg {
   color: #14261C !important;
   fill: #14261C !important;
+}
+
+/* Sidebar Apply Batch Settings button: amber/fern pill with crisp white text */
+[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button {
+  background: linear-gradient(135deg, #E0A030 0%, #D9822B 100%) !important;
+  color: #07140E !important;
+  border: none !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button * {
+  color: #07140E !important;
 }
 
 /* ================= BUTTONS & FILE UPLOADER ================= */
@@ -290,7 +401,6 @@ input:focus-visible,
   border: 2px dashed var(--fern) !important;
   border-radius: 16px !important;
   background: rgba(246, 243, 234, 0.92) !important;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 [data-testid="stFileUploaderDropzone"]:hover {
@@ -324,7 +434,6 @@ input:focus-visible,
 
 .vd-glass-card:hover {
   transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 14px 30px rgba(7, 20, 14, 0.24);
 }
 
 .vd-kpi-label {
@@ -337,9 +446,7 @@ input:focus-visible,
 }
 
 .vd-kpi-value {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: clamp(1.02rem, 1.45vw, 1.42rem);
-  font-weight: 600;
+  font-size: clamp(1.15rem, 1.55vw, 1.55rem);
   color: var(--forest-900);
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -351,7 +458,6 @@ input:focus-visible,
   margin-top: 0.25rem;
 }
 
-/* Uniform 5-column CSS Grid for the 10 species cards */
 .vd-species-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -376,27 +482,16 @@ input:focus-visible,
   flex-direction: column;
   justify-content: space-between;
   box-shadow: 0 8px 20px rgba(7, 20, 14, 0.16);
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-@supports (backdrop-filter: blur(10px)) {
-  .vd-species-card {
-    background: rgba(246, 243, 234, 0.85);
-    backdrop-filter: blur(10px) saturate(125%);
-    -webkit-backdrop-filter: blur(10px) saturate(125%);
-  }
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .vd-species-card:hover {
   transform: translateY(-3px);
   border-color: var(--fern);
-  box-shadow: 0 12px 26px rgba(7, 20, 14, 0.22);
 }
 
 .vd-species-title {
-  font-family: 'Fraunces', Georgia, serif;
-  font-size: 1.04rem;
-  font-weight: 700;
+  font-size: 1.05rem;
   color: var(--forest-900);
   margin: 0.35rem 0 0.1rem 0;
   line-height: 1.22;
@@ -438,9 +533,9 @@ input:focus-visible,
   border-color: rgba(62, 124, 84, 0.48);
 }
 
-/* ================= FIGURE CARDS FOR MATPLOTLIB PNGS ================= */
+/* ================= FIGURE CARDS ================= */
 .vd-figure-card {
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(62, 124, 84, 0.25);
   border-radius: 16px;
   padding: 0.85rem 1rem 0.65rem 1rem;
@@ -455,7 +550,7 @@ input:focus-visible,
   margin-top: 0.4rem;
 }
 
-/* ================= PIPELINE STEPS & TIMELINE ================= */
+/* ================= PIPELINE STEPS & TRANSPARENT TIMELINE ================= */
 .vd-pipeline-step {
   background: rgba(246, 243, 234, 0.9);
   border: 1px solid rgba(127, 176, 105, 0.3);
@@ -475,16 +570,8 @@ input:focus-visible,
   letter-spacing: 0.08em;
 }
 
-.vd-timeline-card {
-  background: rgba(246, 243, 234, 0.9);
-  border: 1px solid rgba(127, 176, 105, 0.3);
-  border-radius: 16px;
-  padding: 1.15rem 1.25rem;
-  box-shadow: 0 10px 26px rgba(7, 20, 14, 0.18);
-}
-
 .vd-timeline-item {
-  border-left: 3px solid var(--fern);
+  border-left: 3px solid #7FB069;
   padding: 0.35rem 0 0.85rem 1.15rem;
   margin-left: 0.4rem;
   position: relative;
@@ -499,7 +586,7 @@ input:focus-visible,
   height: 11px;
   border-radius: 50%;
   background: var(--amber);
-  border: 2px solid var(--bone);
+  border: 2px solid #0B1F17;
 }
 
 /* ================= STEPPER ================= */
@@ -528,26 +615,26 @@ input:focus-visible,
   border-color: var(--moss);
 }
 
-/* ================= EXPANDERS, TABS, DATAFRAMES, ALERTS & WIDGETS ================= */
+/* ================= EXPANDERS, TABS (TRANSPARENT DARK GLASS ON REPORT), DATAFRAMES & ALERTS ================= */
 [data-testid="stExpander"] {
   background: rgba(246, 243, 234, 0.92) !important;
   border-radius: 14px !important;
   border: 1px solid rgba(127, 176, 105, 0.32) !important;
-  box-shadow: 0 8px 20px rgba(7, 20, 14, 0.15);
 }
 
 .stTabs [data-baseweb="tab-list"] {
-  background: rgba(246, 243, 234, 0.9);
+  background: rgba(7, 20, 14, 0.48);
+  backdrop-filter: blur(10px);
   padding: 0.35rem 0.6rem;
   border-radius: 999px;
   gap: 0.4rem;
-  border: 1px solid rgba(127, 176, 105, 0.3);
+  border: 1px solid rgba(246, 243, 234, 0.24);
 }
 
 .stTabs [data-baseweb="tab"] {
   border-radius: 999px;
   padding: 0.35rem 0.95rem;
-  color: var(--forest-900);
+  color: #F6F3EA !important;
   font-weight: 600;
 }
 
@@ -557,12 +644,18 @@ input:focus-visible,
 }
 
 .stTabs [data-baseweb="tab-panel"] {
-  background: rgba(246, 243, 234, 0.9);
+  background: rgba(7, 20, 14, 0.42);
+  backdrop-filter: blur(10px);
   border-radius: 16px;
   padding: 1.15rem 1.25rem;
   margin-top: 0.6rem;
-  border: 1px solid rgba(127, 176, 105, 0.28);
-  box-shadow: 0 10px 26px rgba(7, 20, 14, 0.18);
+  border: 1px solid rgba(246, 243, 234, 0.22);
+  color: #F6F3EA !important;
+}
+
+.stTabs [data-baseweb="tab-panel"] .stCaption,
+.stTabs [data-baseweb="tab-panel"] small {
+  color: rgba(232, 241, 234, 0.85) !important;
 }
 
 [data-testid="stDataFrame"] {
@@ -588,40 +681,25 @@ div[data-testid="stAlert"] * {
   color: #14261C !important;
 }
 
-div[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {
-  background: rgba(252, 246, 229, 0.96) !important;
-  border-left-color: #E0A030 !important;
-}
-
-div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
-  background: rgba(248, 238, 234, 0.96) !important;
-  border-left-color: #B5473A !important;
-}
-
-div[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {
-  background: rgba(232, 241, 234, 0.96) !important;
-  border-left-color: #3E7C54 !important;
-}
-
 [data-testid="stSelectbox"],
 [data-testid="stSlider"] {
-  background: rgba(246, 243, 234, 0.9);
+  background: rgba(7, 20, 14, 0.48);
+  backdrop-filter: blur(8px);
   padding: 0.7rem 0.95rem;
   border-radius: 14px;
-  border: 1px solid rgba(127, 176, 105, 0.28);
+  border: 1px solid rgba(246, 243, 234, 0.24);
 }
 
-/* ================= REDUCED MOTION SUPPORT ================= */
+[data-testid="stSelectbox"] label,
+[data-testid="stSlider"] label {
+  color: #F6F3EA !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-  .vd-glass-card:hover,
-  .vd-species-card:hover,
-  .stButton > button:hover {
-    transform: none !important;
   }
 }

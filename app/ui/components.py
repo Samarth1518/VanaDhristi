@@ -217,8 +217,42 @@ def render_stepper(active_step: int) -> None:
     st.markdown(f'<div class="vd-stepper">{"".join(pills)}</div>', unsafe_allow_html=True)
 
 
+def render_glass_table(
+    df: Any,
+    highlight_min: tuple[str, ...] = (),
+    highlight_max: tuple[str, ...] = (),
+) -> None:
+    """Render a DataFrame as a transparent dark-glass HTML table with white text."""
+    cols = list(df.columns)
+    best_vals: dict[str, Any] = {}
+    for c in cols:
+        if c in highlight_min:
+            best_vals[c] = df[c].min()
+        elif c in highlight_max:
+            best_vals[c] = df[c].max()
+
+    headers = "".join(f"<th>{c}</th>" for c in cols)
+    body_rows: list[str] = []
+    for _, row in df.iterrows():
+        cells = []
+        for c in cols:
+            val = row[c]
+            cls = ' class="vd-best-cell"' if (c in best_vals and val == best_vals[c]) else ""
+            cells.append(f"<td{cls}>{val}</td>")
+        body_rows.append(f"<tr>{''.join(cells)}</tr>")
+
+    table_html = (
+        '<div class="vd-transparent-glass" style="overflow-x:auto;">'
+        '<table class="vd-glass-table">'
+        f"<thead><tr>{headers}</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody>"
+        "</table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
 def render_methodology_timeline() -> None:
-    """Render methodology as a clean vertical forest timeline card."""
+    """Render methodology as a transparent dark-glass vertical timeline with white text."""
     items = [
         ("1. Data Sourcing", "Open-licensed Indian wildlife images (CC0, CC-BY, CC-BY-NC) queried via GBIF / iNaturalist Research-Grade observations."),
         ("2. Leakage Prevention", "Perceptual hash (pHash) deduplication and StratifiedGroupKFold splitting by occurrence_key so same-sighting photos never cross splits."),
@@ -227,8 +261,8 @@ def render_methodology_timeline() -> None:
         ("5. Ecological Safety", "Predictions below 60% confidence defer to human review; exact GPS coordinates are never stored or displayed."),
     ]
     blocks = [
-        f'<div class="vd-timeline-item"><strong style="color:#0B1F17;">{title}</strong>'
-        f'<div style="font-size:0.9rem;color:#3A5243;margin-top:0.15rem;">{body}</div></div>'
+        f'<div class="vd-timeline-item"><strong>{title}</strong>'
+        f'<div style="font-size:0.9rem;margin-top:0.15rem;opacity:0.9;">{body}</div></div>'
         for title, body in items
     ]
-    st.markdown(f'<div class="vd-timeline-card">{"".join(blocks)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="vd-transparent-glass">{"".join(blocks)}</div>', unsafe_allow_html=True)

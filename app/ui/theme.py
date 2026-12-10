@@ -36,9 +36,9 @@ def inject_theme(page_name: str = "Home") -> None:
     bg_css = ""
     if bg_b64:
         if page_name == "About and Ethics":
-            scrim = "linear-gradient(180deg, rgba(11, 31, 23, 0.56) 0%, rgba(18, 48, 31, 0.70) 100%)"
+            scrim = "linear-gradient(180deg, rgba(7, 20, 14, 0.42) 0%, rgba(11, 31, 23, 0.56) 100%)"
         else:
-            scrim = "linear-gradient(180deg, rgba(7, 20, 14, 0.36) 0%, rgba(7, 20, 14, 0.52) 100%)"
+            scrim = "linear-gradient(180deg, rgba(7, 20, 14, 0.34) 0%, rgba(7, 20, 14, 0.48) 100%)"
         bg_css = f"""
 .stApp {{
   background-image:

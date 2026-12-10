@@ -21,6 +21,7 @@ for _p in (str(APP_DIR), str(ROOT)):
 from ui.components import (
     render_confidence_ring_card,
     render_figure_card,
+    render_glass_table,
     render_kpi_card,
     render_methodology_timeline,
     render_page_banner,
@@ -511,19 +512,16 @@ def page_model_report(cfg: dict[str, Any]) -> None:
 
     best = select_best_model(metrics_list)
     st.markdown(
-        f"""
-        <div class="vd-glass-card" style="margin-bottom:1.1rem;min-height:auto;">
-            <div class="vd-kpi-label">Selected Best Model (Ranked by Test Macro F1)</div>
-            <div class="vd-serif" style="font-size:1.75rem;color:#0B1F17;font-weight:700;">{best['model_name']}</div>
-            <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.55rem;font-size:0.9rem;">
-                <span><strong>Test Acc:</strong> <code>{best['test_accuracy']:.2%}</code></span>
-                <span><strong>Macro F1:</strong> <code>{best['macro_f1']:.2%}</code></span>
-                <span><strong>Night-Sim Acc*:</strong> <code>{best['night_sim_accuracy']:.2%}</code></span>
-                <span><strong>Size:</strong> <code>{best.get('model_size_mb')} MB</code></span>
-                <span><strong>CPU:</strong> <code>{best.get('cpu_inference_ms_per_image')} ms/img</code></span>
-            </div>
-        </div>
-        """,
+        '<div class="vd-transparent-glass" style="margin-bottom:1.1rem;">'
+        '<div class="vd-page-eyebrow" style="color:#E0A030;">Selected Best Model (Ranked by Test Macro F1)</div>'
+        f'<div class="vd-serif" style="font-size:1.85rem;font-weight:700;">{best["model_name"]}</div>'
+        '<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.55rem;font-size:0.9rem;">'
+        f'<span><strong>Test Acc:</strong> <span class="vd-mono">{best["test_accuracy"]:.2%}</span></span>'
+        f'<span><strong>Macro F1:</strong> <span class="vd-mono">{best["macro_f1"]:.2%}</span></span>'
+        f'<span><strong>Night-Sim Acc*:</strong> <span class="vd-mono">{best["night_sim_accuracy"]:.2%}</span></span>'
+        f'<span><strong>Size:</strong> <span class="vd-mono">{best.get("model_size_mb")} MB</span></span>'
+        f'<span><strong>CPU:</strong> <span class="vd-mono">{best.get("cpu_inference_ms_per_image")} ms/img</span></span>'
+        "</div></div>",
         unsafe_allow_html=True,
     )
 
@@ -542,14 +540,12 @@ def page_model_report(cfg: dict[str, Any]) -> None:
         ]
     ).sort_values(by="Macro F1 (%)", ascending=False)
 
-    def _highlight_best(col: pd.Series) -> list[str]:
-        if col.name == "Model":
-            return [""] * len(col)
-        target = col.min() if col.name in ("Params (M)", "Size (MB)", "CPU ms/img") else col.max()
-        return ["background-color: #E8F1EA; color: #0B1F17; font-weight: 700;" if v == target else "" for v in col]
-
     render_section_heading("Model Benchmark Comparison")
-    st.dataframe(comp_df.style.apply(_highlight_best, axis=0), use_container_width=True, hide_index=True)
+    render_glass_table(
+        comp_df,
+        highlight_min=("Params (M)", "Size (MB)", "CPU ms/img"),
+        highlight_max=("Test Acc (%)", "Macro F1 (%)", "Night-Sim Acc* (%)"),
+    )
 
     comparison_png = results_dir / "comparison.png"
     if comparison_png.exists():
@@ -571,11 +567,7 @@ def page_model_report(cfg: dict[str, Any]) -> None:
             render_figure_card(cm_path, f"{selected_name} — Held-Out Test Set Confusion Matrix")
         per_class = selected_metrics.get("per_class_f1", {})
         if per_class:
-            st.dataframe(
-                pd.DataFrame([{"Species": k, "Test F1": round(v, 4)} for k, v in per_class.items()]),
-                use_container_width=True,
-                hide_index=True,
-            )
+            render_glass_table(pd.DataFrame([{"Species": k, "Test F1": round(v, 4)} for k, v in per_class.items()]))
 
     with tab_curves:
         curves_path = model_out_dir / "training_curves.png"
@@ -583,10 +575,13 @@ def page_model_report(cfg: dict[str, Any]) -> None:
             render_figure_card(curves_path, f"{selected_name} — Loss, Accuracy & Macro F1 Curves")
 
     with tab_night:
-        st.warning(
-            "**Simulated-Night Notice:** Night-sim accuracy is **SIMULATED** using the `InfraredSim` augmentation "
-            "(grayscale, reduced contrast, gamma shift, Gaussian sensor noise) on test images — it is **not** "
-            "measured on genuine near-infrared camera-trap photographs."
+        st.markdown(
+            '<div class="vd-transparent-glass vd-transparent-amber">'
+            "<strong>Simulated-Night Notice:</strong> Night-sim accuracy is <strong>SIMULATED</strong> using the "
+            "<code>InfraredSim</code> augmentation (grayscale, reduced contrast, gamma shift, Gaussian sensor noise) "
+            "on test images &mdash; it is <strong>not</strong> measured on genuine near-infrared camera-trap photographs."
+            "</div>",
+            unsafe_allow_html=True,
         )
         dn_df = pd.DataFrame(
             [
@@ -600,7 +595,7 @@ def page_model_report(cfg: dict[str, Any]) -> None:
                 for m in metrics_list
             ]
         )
-        st.dataframe(dn_df, use_container_width=True, hide_index=True)
+        render_glass_table(dn_df)
 
     with tab_cov:
         cov_data = selected_metrics.get("confidence_coverage", [])
@@ -608,12 +603,12 @@ def page_model_report(cfg: dict[str, Any]) -> None:
             cov_df = pd.DataFrame(cov_data)
             cov_df["coverage"] = cov_df["coverage"].map(lambda v: f"{v:.1%}")
             cov_df["accuracy"] = cov_df["accuracy"].map(lambda v: f"{v:.1%}" if v is not None else "N/A")
-            st.dataframe(cov_df, use_container_width=True, hide_index=True)
+            render_glass_table(cov_df)
             st.caption("Justifies the 0.60 confidence cutoff: low-confidence predictions are routed to human expert review.")
 
 
 def page_about_ethics() -> None:
-    """Page 5: Methodology timeline, 4 limitations, conservation ethics, and acknowledgements."""
+    """Page 5: Transparent glass methodology timeline, 4 limitations, conservation ethics, and credits."""
     render_page_banner(
         "Transparency, Provenance & Safeguards",
         "About, Methodology & Conservation Ethics",
@@ -627,43 +622,38 @@ def page_about_ethics() -> None:
 
     with right:
         render_section_heading("Known Limitations")
-        st.warning(
-            """
-            1. **Domain Gap (iNaturalist vs. Real Camera Traps):** Community wildlife photographs are typically better
-               lit, centered, and sharper than motion-triggered field camera-trap images (which suffer from blur, partial
-               animals, and empty triggers).
-            2. **Simulated Night Performance:** Night-time scores are measured on *simulated* infrared images (`InfraredSim`),
-               not genuine monochrome near-infrared camera-trap captures.
-            3. **Group Split by Observation, Not Site:** Grouping by `occurrence_key` prevents same-encounter leakage,
-               but does not guarantee strict geographic/camera-station separation unless field camera IDs are available.
-            4. **Scope:** VanaDrishti is a free, India-focused species identification and analytics pipeline — it is an
-               educational/research prototype, not a replacement for large-scale production platforms like MegaDetector or
-               Wildlife Insights.
-            """
+        st.markdown(
+            '<div class="vd-transparent-glass vd-transparent-amber">'
+            "<ol style='margin:0;padding-left:1.25rem;'>"
+            "<li><strong>Domain Gap (iNaturalist vs. Real Camera Traps):</strong> Community wildlife photographs are typically better lit, centered, and sharper than motion-triggered field camera-trap images (which suffer from blur, partial animals, and empty triggers).</li>"
+            "<li><strong>Simulated Night Performance:</strong> Night-time scores are measured on <em>simulated</em> infrared images (InfraredSim), not genuine monochrome near-infrared camera-trap captures.</li>"
+            "<li><strong>Group Split by Observation, Not Site:</strong> Grouping by occurrence_key prevents same-encounter leakage, but does not guarantee strict geographic/camera-station separation unless field camera IDs are available.</li>"
+            "<li><strong>Scope:</strong> VanaDrishti is a free, India-focused species identification and analytics pipeline &mdash; it is an educational/research prototype, not a replacement for large-scale production platforms like MegaDetector or Wildlife Insights.</li>"
+            "</ol></div>",
+            unsafe_allow_html=True,
         )
 
         render_section_heading("Conservation Ethics")
-        st.error(
-            "**Zero Geolocation Policy:** Exact locations (`decimalLatitude` / `decimalLongitude`) of endangered species "
-            "are **never** downloaded, stored in `metadata.csv`, or displayed in this app. Protecting precise locations "
-            "of Tigers (*Panthera tigris*), Leopards (*Panthera pardus*), and Dholes (*Cuon alpinus*) prevents poaching "
+        st.markdown(
+            '<div class="vd-transparent-glass vd-transparent-crimson">'
+            "<strong>Zero Geolocation Policy:</strong> Exact locations (decimalLatitude / decimalLongitude) of endangered species "
+            "are <strong>never</strong> downloaded, stored in metadata.csv, or displayed in this app. Protecting precise locations "
+            "of Tigers (<em>Panthera tigris</em>), Leopards (<em>Panthera pardus</em>), and Dholes (<em>Cuon alpinus</em>) prevents poaching "
             "and wildlife disturbance."
+            "</div>",
+            unsafe_allow_html=True,
         )
 
     st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
     st.markdown(
-        """
-        <div class="vd-frosted-section">
-            <h3 style="margin-top:0;">Acknowledgements & Open-Source Licences</h3>
-            <ul style="margin-bottom:0;">
-                <li><strong>Biodiversity Data:</strong> <a href="https://www.gbif.org/">GBIF</a> and
-                    <a href="https://www.inaturalist.org/">iNaturalist</a> community observers sharing open-licensed
-                    (<code>CC0</code>, <code>CC-BY</code>, <code>CC-BY-NC</code>) Indian wildlife records.</li>
-                <li><strong>Core Libraries:</strong> PyTorch, <code>timm</code>, <code>pytorch-grad-cam</code>,
-                    Albumentations, Plotly, and Streamlit.</li>
-            </ul>
-        </div>
-        """,
+        '<div class="vd-transparent-glass">'
+        '<h3 style="margin-top:0;">Acknowledgements &amp; Open-Source Licences</h3>'
+        '<ul style="margin-bottom:0;">'
+        '<li><strong>Biodiversity Data:</strong> <a href="https://www.gbif.org/">GBIF</a> and '
+        '<a href="https://www.inaturalist.org/">iNaturalist</a> community observers sharing open-licensed '
+        "(CC0, CC-BY, CC-BY-NC) Indian wildlife records.</li>"
+        "<li><strong>Core Libraries:</strong> PyTorch, timm, pytorch-grad-cam, Albumentations, Plotly, and Streamlit.</li>"
+        "</ul></div>",
         unsafe_allow_html=True,
     )
 
