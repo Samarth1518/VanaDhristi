@@ -1,0 +1,9 @@
+sample_file,species,common_name,occurrence_key,creator,license
+sample_tiger.jpg,tiger,Tiger,6130097645,Tarun Nair,http://creativecommons.org/licenses/by-nc/4.0/
+sample_leopard.jpg,leopard,Leopard,5063933355,sameer_kote,http://creativecommons.org/licenses/by-nc/4.0/
+sample_asian_elephant.jpg,asian_elephant,Asian elephant,6130043119,iNaturalist Observer,CC-BY-NC
+sample_indian_gaur.jpg,indian_gaur,Indian gaur,6133112079,iNaturalist Observer,CC-BY-NC
+sample_chital.jpg,chital,Chital,6130776019,Madhu Madhav Dev,http://creativecommons.org/licenses/by-nc/4.0/
+sample_sambar.jpg,sambar,Sambar,6133257201,arhwin,http://creativecommons.org/licenses/by-nc/4.0/
+sample_sloth_bear.jpg,sloth_bear,Sloth bear,4597272764,Ina,http://creativecommons.org/licenses/by-nc/4.0/
+sample_dhole.jpg,dhole,Dhole,4111655253,T R Shankar Raman,http://creativecommons.org/licenses/by/4.0/

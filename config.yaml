@@ -1,0 +1,101 @@
+# VanaDrishti Configuration
+seed: 42
+img_size: 224
+target_images_per_species: 250
+
+# GBIF occurrence search parameters
+gbif:
+  country: "IN"
+  media_type: "StillImage"
+  basis_of_record: "HUMAN_OBSERVATION"
+  inaturalist_dataset_key: "50c9509d-22c7-4a22-a47d-8c48425ef4a7"
+  licenses:
+    - "CC0_1_0"
+    - "CC_BY_4_0"
+    - "CC_BY_NC_4_0"
+  max_images_per_occurrence: 2
+  candidate_multiplier: 1.5
+  max_side: 512
+  min_side: 224
+  jpeg_quality: 90
+  workers: 16
+
+# Dataset split ratios (grouped by occurrence_key)
+splits:
+  train: 0.8
+  val: 0.1
+  test: 0.1
+
+# Target Indian wildlife species
+species:
+  - common_name: "Tiger"
+    scientific_name: "Panthera tigris"
+    slug: "tiger"
+  - common_name: "Leopard"
+    scientific_name: "Panthera pardus"
+    slug: "leopard"
+  - common_name: "Asian elephant"
+    scientific_name: "Elephas maximus"
+    slug: "asian_elephant"
+  - common_name: "Indian gaur"
+    scientific_name: "Bos gaurus"
+    slug: "indian_gaur"
+  - common_name: "Chital"
+    scientific_name: "Axis axis"
+    slug: "chital"
+  - common_name: "Sambar"
+    scientific_name: "Rusa unicolor"
+    slug: "sambar"
+  - common_name: "Sloth bear"
+    scientific_name: "Melursus ursinus"
+    slug: "sloth_bear"
+  - common_name: "Wild boar"
+    scientific_name: "Sus scrofa"
+    slug: "wild_boar"
+  - common_name: "Dhole"
+    scientific_name: "Cuon alpinus"
+    slug: "dhole"
+  - common_name: "Jungle cat"
+    scientific_name: "Felis chaus"
+    slug: "jungle_cat"
+
+# Inference and analytics settings
+confidence_threshold: 0.60
+event_gap_minutes: 30
+
+# Activity pattern hour windows (24-hour clock, inclusive start, exclusive end)
+activity_windows:
+  dawn: [5, 8]       # 05:00 - 07:59
+  day: [8, 17]       # 08:00 - 16:59
+  dusk: [17, 20]     # 17:00 - 19:59
+  night: [20, 5]     # 20:00 - 04:59 (wraps midnight)
+
+# Models to train and compare
+models:
+  - "efficientnet_b0"
+  - "resnet50"
+  - "convnext_tiny"
+
+# Training defaults
+training:
+  epochs: 20
+  freeze_epochs: 2
+  batch_size: 32
+  head_lr: 0.001
+  finetune_lr: 0.0002
+  weight_decay: 0.01
+  label_smoothing: 0.1
+  patience: 5
+  grad_clip: 1.0
+  num_workers: 2
+
+# Paths (relative to project root)
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  realworld_test_dir: "data/realworld_test"
+  metadata_csv: "data/metadata.csv"
+  splits_csv: "data/splits.csv"
+  outputs_dir: "outputs"
+  results_dir: "results"
+  models_dir: "models"

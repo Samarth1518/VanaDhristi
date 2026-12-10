@@ -1,0 +1,7 @@
+{
+  "model_name": "convnext_tiny",
+  "img_size": 224,
+  "macro_f1": 0.8963,
+  "test_accuracy": 0.896,
+  "night_sim_accuracy": 0.724
+}

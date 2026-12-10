@@ -1,0 +1,188 @@
+"""Reusable forest-themed Streamlit UI components for VanaDrishti."""
+
+from __future__ import annotations
+
+import base64
+from pathlib import Path
+from typing import Any, Optional
+
+import streamlit as st
+
+SPECIES_META: dict[str, dict[str, str]] = {
+    "tiger": {"emoji": "🐅", "iucn": "Endangered"},
+    "leopard": {"emoji": "🐆", "iucn": "Vulnerable"},
+    "asian_elephant": {"emoji": "🐘", "iucn": "Endangered"},
+    "indian_gaur": {"emoji": "🐃", "iucn": "Vulnerable"},
+    "chital": {"emoji": "🦌", "iucn": ""},
+    "sambar": {"emoji": "🦌", "iucn": "Vulnerable"},
+    "sloth_bear": {"emoji": "🐻", "iucn": "Vulnerable"},
+    "wild_boar": {"emoji": "🐗", "iucn": ""},
+    "dhole": {"emoji": "🦊", "iucn": "Endangered"},
+    "jungle_cat": {"emoji": "🐈", "iucn": ""},
+}
+
+
+def render_sidebar_brand() -> None:
+    """Render glassmorphism brand header in the forest sidebar."""
+    st.markdown(
+        """
+        <div class="vd-sidebar-glass">
+            <div class="vd-sidebar-brand">🌿 VanaDrishti</div>
+            <div class="vd-sidebar-sub">Indian Wildlife Camera-Trap AI</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_sidebar_model_status(model_name: Optional[str]) -> None:
+    """Render glassmorphism model status indicator at the bottom of the sidebar."""
+    if model_name:
+        badge = f"<span style='color:#7FB069;font-weight:600;'>● Model loaded:</span> <code>{model_name}</code>"
+    else:
+        badge = "<span style='color:#E0A030;font-weight:600;'>○ Model:</span> <code>not yet trained</code>"
+    st.markdown(f'<div class="vd-sidebar-glass" style="font-size:0.84rem;">{badge}</div>', unsafe_allow_html=True)
+
+
+def render_kpi_card(label: str, value: str | int, sub: str = "") -> None:
+    """Render a glassmorphic KPI metric card."""
+    sub_html = f'<div class="vd-kpi-sub">{sub}</div>' if sub else ""
+    st.markdown(
+        f"""
+        <div class="vd-glass-card">
+            <div class="vd-kpi-label">{label}</div>
+            <div class="vd-kpi-value">{value}</div>
+            {sub_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_species_grid(species_list: list[dict[str, Any]]) -> None:
+    """Render the 10 target species as forest cards in a 5-column responsive grid."""
+    cols = st.columns(5)
+    for idx, sp in enumerate(species_list):
+        slug = sp["slug"]
+        meta = SPECIES_META.get(slug, {"emoji": "🐾", "iucn": ""})
+        tag_html = ""
+        if meta["iucn"]:
+            tag_cls = "vd-tag vd-tag-amber" if meta["iucn"] == "Endangered" else "vd-tag"
+            tag_html = f'<span class="{tag_cls}">IUCN: {meta["iucn"]}</span>'
+        with cols[idx % 5]:
+            st.markdown(
+                f"""
+                <div class="vd-species-card">
+                    <div style="font-size:1.55rem;line-height:1;">{meta['emoji']}</div>
+                    <div class="vd-species-title">{sp['common_name']}</div>
+                    <div class="vd-species-sci">{sp['scientific_name']}</div>
+                    {tag_html}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def render_pipeline_steps() -> None:
+    """Render the 4-step visual workflow pipeline on the Home page."""
+    steps = [
+        ("01 • Upload", "Drop a single photo or a camera-trap batch (with EXIF or demo timestamps)."),
+        ("02 • Classify", "ConvNeXt-Tiny / ResNet / EfficientNet scores 10 Indian species with a 60% safety cutoff."),
+        ("03 • Explain", "Grad-CAM highlights the exact stripes, antlers, or silhouette driving the prediction."),
+        ("04 • Analyze", "Groups 30-minute bursts into independent events, diel guilds, and RAI abundance."),
+    ]
+    cols = st.columns(4)
+    for col, (title, desc) in zip(cols, steps):
+        with col:
+            st.markdown(
+                f"""
+                <div class="vd-pipeline-step">
+                    <div class="vd-step-num">{title}</div>
+                    <div style="font-size:0.86rem;margin-top:0.35rem;color:#14261C;">{desc}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def render_confidence_ring_card(
+    species_name: str,
+    confidence: float,
+    is_uncertain: bool,
+    threshold: float,
+) -> None:
+    """Render the prediction result glass card with an inline SVG confidence donut."""
+    pct = max(0.0, min(100.0, confidence * 100.0))
+    radius = 34
+    circumference = 2 * 3.14159 * radius
+    dash_offset = circumference * (1.0 - confidence)
+    ring_color = "#E0A030" if is_uncertain else "#3E7C54"
+    status_cls = "vd-tag vd-tag-amber" if is_uncertain else "vd-tag vd-tag-green"
+    status_text = "Uncertain: needs expert review" if is_uncertain else "Confident"
+
+    st.markdown(
+        f"""
+        <div class="vd-glass-card" style="display:flex;align-items:center;gap:1.25rem;margin-bottom:1rem;">
+            <svg width="86" height="86" viewBox="0 0 86 86" role="img" aria-label="Confidence {pct:.1f}%">
+                <circle cx="43" cy="43" r="{radius}" fill="none" stroke="#E8F1EA" stroke-width="8" />
+                <circle cx="43" cy="43" r="{radius}" fill="none" stroke="{ring_color}" stroke-width="8"
+                        stroke-linecap="round"
+                        stroke-dasharray="{circumference:.1f}" stroke-dashoffset="{dash_offset:.1f}"
+                        transform="rotate(-90 43 43)" />
+                <text x="43" y="47" text-anchor="middle" font-family="JetBrains Mono, monospace"
+                      font-size="14" font-weight="600" fill="#0B1F17">{pct:.0f}%</text>
+            </svg>
+            <div>
+                <div class="vd-kpi-label">Predicted Species</div>
+                <div class="vd-serif" style="font-size:1.75rem;font-weight:700;color:#0B1F17;line-height:1.15;">{species_name}</div>
+                <div style="margin-top:0.4rem;">
+                    <span class="{status_cls}">{status_text}</span>
+                    <span style="font-size:0.78rem;color:#3A5243;margin-left:0.5rem;">Cutoff: {threshold:.0%}</span>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_figure_card(img_path: Path, caption: str) -> None:
+    """Wrap a white-background matplotlib PNG inside an intentional white figure card."""
+    encoded = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    st.markdown(
+        f"""
+        <div class="vd-figure-card">
+            <img src="data:image/png;base64,{encoded}" alt="{caption}" style="width:100%;height:auto;border-radius:10px;display:block;" />
+            <div class="vd-figure-caption">{caption}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_stepper(active_step: int) -> None:
+    """Render a 3-step horizontal progress indicator for Batch and Activity."""
+    labels = ["1. Upload Batch", "2. Set Camera & Time", "3. Results & Analytics"]
+    pills = []
+    for idx, label in enumerate(labels, start=1):
+        cls = "vd-step-pill active" if idx <= active_step else "vd-step-pill"
+        pills.append(f'<div class="{cls}">{label}</div>')
+    st.markdown(f'<div class="vd-stepper">{"".join(pills)}</div>', unsafe_allow_html=True)
+
+
+def render_methodology_timeline() -> None:
+    """Render methodology as a clean vertical forest timeline."""
+    items = [
+        ("1. Data Sourcing", "Open-licensed Indian wildlife images (CC0, CC-BY, CC-BY-NC) queried via GBIF / iNaturalist Research-Grade observations."),
+        ("2. Leakage Prevention", "Perceptual hash (pHash) deduplication and StratifiedGroupKFold splitting by occurrence_key so same-sighting photos never cross splits."),
+        ("3. Two-Stage Training", "timm backbones (ConvNeXt-Tiny, ResNet-50, EfficientNet-B0) trained with frozen-head warmup, cosine LR, label smoothing (0.1), class weights, and InfraredSim augmentation."),
+        ("4. Explainability", "Architecture-aware Grad-CAM overlays highlight the visual features driving each species prediction."),
+        ("5. Ecological Safety", "Predictions below 60% confidence defer to human review; exact GPS coordinates are never stored or displayed."),
+    ]
+    blocks = []
+    for title, body in items:
+        blocks.append(
+            f'<div class="vd-timeline-item"><strong style="color:#0B1F17;">{title}</strong>'
+            f'<div style="font-size:0.9rem;color:#3A5243;margin-top:0.15rem;">{body}</div></div>'
+        )
+    st.markdown("".join(blocks), unsafe_allow_html=True)

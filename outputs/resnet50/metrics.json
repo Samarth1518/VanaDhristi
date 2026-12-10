@@ -1,0 +1,64 @@
+{
+  "model_name": "resnet50",
+  "img_size": 224,
+  "epochs_completed": 12,
+  "top1_accuracy": 0.844,
+  "test_accuracy": 0.844,
+  "macro_f1": 0.8436,
+  "per_class_f1": {
+    "Tiger": 0.9583,
+    "Leopard": 0.8136,
+    "Asian elephant": 0.8519,
+    "Indian gaur": 0.9057,
+    "Chital": 0.7843,
+    "Sambar": 0.7143,
+    "Sloth bear": 0.8696,
+    "Wild boar": 0.8889,
+    "Dhole": 0.7692,
+    "Jungle cat": 0.88
+  },
+  "night_sim_accuracy": 0.736,
+  "night_sim_macro_f1": 0.7354,
+  "night_sim_is_simulated": true,
+  "night_sim_note": "SIMULATED using InfraredSim transform, not real infrared data.",
+  "confidence_coverage": [
+    {
+      "threshold": 0.5,
+      "coverage": 0.808,
+      "accuracy": 0.9703,
+      "retained_samples": 202,
+      "total_samples": 250
+    },
+    {
+      "threshold": 0.6,
+      "coverage": 0.736,
+      "accuracy": 0.9837,
+      "retained_samples": 184,
+      "total_samples": 250
+    },
+    {
+      "threshold": 0.7,
+      "coverage": 0.688,
+      "accuracy": 0.9942,
+      "retained_samples": 172,
+      "total_samples": 250
+    },
+    {
+      "threshold": 0.8,
+      "coverage": 0.608,
+      "accuracy": 0.9934,
+      "retained_samples": 152,
+      "total_samples": 250
+    },
+    {
+      "threshold": 0.9,
+      "coverage": 0.248,
+      "accuracy": 1.0,
+      "retained_samples": 62,
+      "total_samples": 250
+    }
+  ],
+  "num_parameters": 23528522,
+  "model_size_mb": 90.043,
+  "cpu_inference_ms_per_image": 76.9
+}
