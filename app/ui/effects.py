@@ -99,19 +99,22 @@ def render_home_hero(species_names: list[str], effects_enabled: bool = True) -> 
     margin: 0.25rem 0 0.35rem 0;
   }}
   .hero-logo-wrap {{
-    background: rgba(246, 243, 234, 0.92);
+    background: rgba(246, 243, 234, 0.14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(127, 176, 105, 0.45);
-    border-radius: 18px;
-    padding: 10px 14px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+    border-radius: 20px;
+    padding: 14px 18px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
     display: flex;
     align-items: center;
     justify-content: center;
   }}
   .hero-logo {{
-    width: 112px;
+    width: 148px;
     height: auto;
     display: block;
+    filter: drop-shadow(0 0 5px rgba(246, 243, 234, 0.78)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
   }}
   .eyebrow {{
     font-family: 'JetBrains Mono', monospace;
@@ -733,7 +736,7 @@ def render_pond_ripple(effects_enabled: bool = True, pulse_on_load: bool = False
 <body>
 <div class="pond-wrap" id="pondWrap">
   <canvas id="pondCanvas" aria-hidden="true"></canvas>
-  <span class="pond-label">Waterhole Sensor &mdash; move cursor or drop a camera-trap frame below</span>
+  <span class="pond-label">Identify Species &mdash; drop a wildlife photo below to scan &amp; explain</span>
 </div>
 <script>
 (() => {{
