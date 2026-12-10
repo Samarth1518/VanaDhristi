@@ -29,7 +29,7 @@ def render_home_hero(species_names: list[str], effects_enabled: bool = True) -> 
 <head>
 <meta charset="utf-8" />
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Oleo+Script:wght@400;700&display=swap');
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -88,11 +88,13 @@ def render_home_hero(species_names: list[str], effects_enabled: bool = True) -> 
     margin-bottom: 0.65rem;
   }}
   .hero-title {{
-    font-family: 'Fraunces', Georgia, serif;
-    font-size: clamp(2.4rem, 5.5vw, 4.1rem);
+    font-family: 'Haglos', 'Oleo Script', 'Fraunces', cursive, serif;
+    font-size: clamp(3.0rem, 6.2vw, 4.8rem);
     font-weight: 700;
-    line-height: 1.08;
+    line-height: 1.06;
+    letter-spacing: 0.005em;
     color: #F6F3EA;
+    text-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
     display: inline-flex;
     flex-wrap: wrap;
   }}
