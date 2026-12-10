@@ -161,7 +161,7 @@ input:focus-visible,
   color: var(--bone);
 }
 
-/* Fix inline <code> inside sidebar so text is NEVER white-on-white */
+/* Fix inline <code> and input fields inside sidebar */
 [data-testid="stSidebar"] code,
 .vd-model-pill {
   background: rgba(7, 20, 14, 0.85) !important;
@@ -232,13 +232,27 @@ input:focus-visible,
   box-shadow: 0 0 14px rgba(127, 176, 105, 0.22);
 }
 
+/* Sidebar inputs (Camera Trap ID, Fallback Date, Fallback Time): crisp light surface + black text */
 [data-testid="stSidebar"] [data-testid="stTextInput"] input,
 [data-testid="stSidebar"] [data-testid="stDateInput"] input,
-[data-testid="stSidebar"] [data-testid="stTimeInput"] input {
-  background: rgba(7, 20, 14, 0.7) !important;
-  color: var(--bone) !important;
-  border: 1px solid rgba(127, 176, 105, 0.35) !important;
-  border-radius: 8px;
+[data-testid="stSidebar"] [data-testid="stTimeInput"] input,
+[data-testid="stSidebar"] [data-baseweb="input"],
+[data-testid="stSidebar"] [data-baseweb="input"] input,
+[data-testid="stSidebar"] [data-baseweb="select"] > div,
+[data-testid="stSidebar"] [data-baseweb="select"] span,
+[data-testid="stSidebar"] [data-baseweb="select"] input {
+  background-color: #F6F3EA !important;
+  color: #14261C !important;
+  -webkit-text-fill-color: #14261C !important;
+  border-color: rgba(127, 176, 105, 0.55) !important;
+  border-radius: 8px !important;
+}
+
+[data-testid="stSidebar"] [data-baseweb="select"] svg,
+[data-testid="stSidebar"] [data-testid="stDateInput"] svg,
+[data-testid="stSidebar"] [data-testid="stTimeInput"] svg {
+  color: #14261C !important;
+  fill: #14261C !important;
 }
 
 /* ================= BUTTONS & FILE UPLOADER ================= */
@@ -259,6 +273,17 @@ input:focus-visible,
   transform: translateY(-1px);
   box-shadow: 0 8px 20px rgba(7, 20, 14, 0.36);
   filter: brightness(1.05);
+}
+
+[data-testid="stFileUploader"] > label {
+  display: inline-block !important;
+  background: rgba(246, 243, 234, 0.92) !important;
+  color: #0B1F17 !important;
+  padding: 0.25rem 0.75rem !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  margin-bottom: 0.45rem !important;
+  border: 1px solid rgba(127, 176, 105, 0.35) !important;
 }
 
 [data-testid="stFileUploaderDropzone"] {
@@ -549,9 +574,33 @@ input:focus-visible,
 
 div[data-testid="stAlert"] {
   border-radius: 14px;
-  border-left-width: 4px;
-  background: rgba(246, 243, 234, 0.94) !important;
-  box-shadow: 0 8px 20px rgba(7, 20, 14, 0.16);
+  border-left-width: 5px;
+  background: rgba(246, 243, 234, 0.95) !important;
+  color: #14261C !important;
+  box-shadow: 0 8px 22px rgba(7, 20, 14, 0.2);
+}
+
+div[data-testid="stAlert"] * {
+  color: #14261C !important;
+}
+
+[data-testid="stSidebar"] div[data-testid="stAlert"] * {
+  color: #14261C !important;
+}
+
+div[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {
+  background: rgba(252, 246, 229, 0.96) !important;
+  border-left-color: #E0A030 !important;
+}
+
+div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
+  background: rgba(248, 238, 234, 0.96) !important;
+  border-left-color: #B5473A !important;
+}
+
+div[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {
+  background: rgba(232, 241, 234, 0.96) !important;
+  border-left-color: #3E7C54 !important;
 }
 
 [data-testid="stSelectbox"],

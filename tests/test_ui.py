@@ -1,4 +1,4 @@
-"""UI tests verifying all 5 Streamlit pages render cleanly with no exceptions."""
+"""UI tests verifying all 5 Streamlit pages and Home CTA navigation render with zero exceptions."""
 
 from __future__ import annotations
 
@@ -20,3 +20,13 @@ def test_all_pages_render_without_exceptions() -> None:
     for page_name in PAGES:
         at.sidebar.radio[0].set_value(page_name).run()
         assert not at.exception, f"Page '{page_name}' raised: {at.exception}"
+
+
+def test_home_cta_navigation_buttons() -> None:
+    """Verify 'See activity analytics' button on Home switches cleanly to Batch and Activity."""
+    at = AppTest.from_file(APP_PATH, default_timeout=45)
+    at.run()
+    btn = next(b for b in at.button if b.label == "See activity analytics")
+    btn.click().run()
+    assert not at.exception
+    assert at.sidebar.radio[0].value == "Batch and Activity"

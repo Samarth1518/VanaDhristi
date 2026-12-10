@@ -103,7 +103,7 @@ def render_kpi_card(label: str, value: str | int, sub: str = "") -> None:
 
 
 def render_species_grid(species_list: list[dict[str, Any]]) -> None:
-    """Render the 10 target species in a uniform 5-column CSS grid."""
+    """Render the 10 target species in a uniform 5-column CSS grid (flat HTML so Markdown never treats lines as code)."""
     cards: list[str] = []
     for sp in species_list:
         slug = sp["slug"]
@@ -113,21 +113,20 @@ def render_species_grid(species_list: list[dict[str, Any]]) -> None:
             tag_cls = "vd-tag vd-tag-amber" if meta["iucn"] == "Endangered" else "vd-tag"
             tag_html = f'<span class="{tag_cls}">IUCN: {meta["iucn"]}</span>'
 
-        cards.append(
-            f"""
-            <div class="vd-species-card">
-                <div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        {_species_svg_icon()}
-                        <span class="vd-mono" style="font-size:0.72rem;color:#3A5243;">{meta['code']}</span>
-                    </div>
-                    <div class="vd-species-title">{sp['common_name']}</div>
-                    <div class="vd-species-sci">{sp['scientific_name']}</div>
-                </div>
-                <div class="vd-tag-slot">{tag_html}</div>
-            </div>
-            """
+        card_html = (
+            '<div class="vd-species-card">'
+            "<div>"
+            '<div style="display:flex;justify-content:space-between;align-items:center;">'
+            f"{_species_svg_icon()}"
+            f'<span class="vd-mono" style="font-size:0.72rem;color:#3A5243;">{meta["code"]}</span>'
+            "</div>"
+            f'<div class="vd-species-title">{sp["common_name"]}</div>'
+            f'<div class="vd-species-sci">{sp["scientific_name"]}</div>'
+            "</div>"
+            f'<div class="vd-tag-slot">{tag_html}</div>'
+            "</div>"
         )
+        cards.append(card_html)
     st.markdown(f'<div class="vd-species-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 

@@ -101,8 +101,8 @@ def _render_missing_model_notice() -> None:
 
 
 def _navigate_to(page_name: str) -> None:
-    """Programmatically switch the active sidebar page."""
-    st.session_state["nav_page"] = page_name
+    """Queue a page navigation before st.radio is instantiated on rerun."""
+    st.session_state["_nav_target"] = page_name
     st.rerun()
 
 
@@ -256,17 +256,13 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> N
         for pred in result["predictions"]:
             pct = pred["probability"] * 100.0
             bars_html.append(
-                f"""
-                <div style="margin-bottom:0.55rem;">
-                    <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;">
-                        <span>{pred['label']}</span>
-                        <span class="vd-mono">{pct:.1f}%</span>
-                    </div>
-                    <div style="height:9px;background:#E8F1EA;border-radius:999px;overflow:hidden;margin-top:3px;">
-                        <div style="width:{pct:.1f}%;height:100%;background:linear-gradient(90deg,#3E7C54,#7FB069);border-radius:999px;"></div>
-                    </div>
-                </div>
-                """
+                '<div style="margin-bottom:0.55rem;">'
+                '<div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;">'
+                f'<span>{pred["label"]}</span><span class="vd-mono">{pct:.1f}%</span>'
+                "</div>"
+                '<div style="height:9px;background:#E8F1EA;border-radius:999px;overflow:hidden;margin-top:3px;">'
+                f'<div style="width:{pct:.1f}%;height:100%;background:linear-gradient(90deg,#3E7C54,#7FB069);border-radius:999px;"></div>'
+                "</div></div>"
             )
         bars_html.append("</div>")
         st.markdown("".join(bars_html), unsafe_allow_html=True)
@@ -322,10 +318,34 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
 
     with st.sidebar:
         st.subheader("Batch Settings")
-        default_cam = st.text_input("Camera Trap ID", value="CAM_01")
-        manual_date = st.date_input("Fallback date (if EXIF missing)", value=datetime(2026, 1, 1).date())
-        manual_time = st.time_input("Fallback time (if EXIF missing)", value=datetime(2026, 1, 1, 6, 30).time())
-        use_fallback_dt = st.checkbox("Apply fallback timestamp when EXIF & filename lack date/time", value=True)
+        if "batch_cam_id" not in st.session_state:
+            st.session_state["batch_cam_id"] = "CAM_01"
+        if "batch_date" not in st.session_state:
+            st.session_state["batch_date"] = datetime(2026, 1, 1).date()
+        if "batch_time" not in st.session_state:
+            st.session_state["batch_time"] = datetime(2026, 1, 1, 6, 30).time()
+        if "batch_use_fallback" not in st.session_state:
+            st.session_state["batch_use_fallback"] = True
+
+        with st.form("batch_settings_form"):
+            cam_input = st.text_input("Camera Trap ID", value=st.session_state["batch_cam_id"])
+            date_input = st.date_input("Fallback date (if EXIF missing)", value=st.session_state["batch_date"])
+            time_input = st.time_input("Fallback time (if EXIF missing)", value=st.session_state["batch_time"])
+            fallback_input = st.checkbox(
+                "Apply fallback timestamp when EXIF & filename lack date/time",
+                value=st.session_state["batch_use_fallback"],
+            )
+            if st.form_submit_button("Apply Batch Settings", use_container_width=True):
+                st.session_state["batch_cam_id"] = cam_input.strip() or "CAM_01"
+                st.session_state["batch_date"] = date_input
+                st.session_state["batch_time"] = time_input
+                st.session_state["batch_use_fallback"] = fallback_input
+                st.success("Batch settings applied.")
+
+    default_cam = st.session_state["batch_cam_id"]
+    manual_date = st.session_state["batch_date"]
+    manual_time = st.session_state["batch_time"]
+    use_fallback_dt = st.session_state["batch_use_fallback"]
 
     files = st.file_uploader(
         "Upload multiple camera-trap images",
@@ -651,6 +671,11 @@ def page_about_ethics() -> None:
 def main() -> None:
     cfg = load_config()
     loaded_model = get_cached_model()
+
+    if "_nav_target" in st.session_state:
+        target = st.session_state.pop("_nav_target")
+        st.session_state["nav_page"] = target
+        st.session_state["nav_radio"] = target
 
     if "nav_page" not in st.session_state:
         st.session_state["nav_page"] = "Home"
