@@ -80,9 +80,9 @@ git add .gitattributes
 ```
 
 Push the required runtime files to your Space remote:
-- `app/app.py` and `app/ui/` (theme, effects, components, Plotly forest palette)
+- `app/app.py`, `app/__init__.py`, and `app/ui/` (theme, effects, components, Plotly forest palette)
 - `.streamlit/config.toml`
-- `assets/samples/` (small test-split sample images + `CREDITS.csv`, < 1 MB)
+- `assets/samples/` and `assets/backgrounds/` (sample images + 5 page wallpapers, ~0.9 MB total)
 - `src/` (all modules)
 - `config.yaml`
 - `requirements.txt`

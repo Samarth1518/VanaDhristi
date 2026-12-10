@@ -151,7 +151,7 @@ The Streamlit interface ([app/app.py](app/app.py)) uses a forest-themed design s
 - **Night Patrol Flashlight Mode (Home Hero):** Toggleable dark mode where a `180px` radial light follows the cursor to reveal the 10 species as eye-glints.
 - **A Day in the Forest (Home):** Scroll/time-lapse diel cycle transitioning Dawn → Day → Dusk → Night alongside ecological milestones.
 - **Pond Ripple (Identify):** Lightweight 2D concentric water ripple above the upload zone.
-- **Performance & Accessibility Fallbacks:** All animations share a `requestAnimationFrame` loop, pause when off-screen or hidden, honor `prefers-reduced-motion`, and automatically switch to a static **Still** mode on touch devices, low-core/low-RAM hardware (`<= 4`), slow frame times (`> 24 ms`), or via the sidebar **Visual effects: On / Reduced** toggle and hero **Skip animation** button.
+- **Performance & Accessibility Fallbacks:** All animations share a `requestAnimationFrame` loop, pause when off-screen or hidden, honor `prefers-reduced-motion`, and automatically switch to a static **Still** mode on touch devices, low-core/low-RAM hardware (`<= 4`), slow frame times (`> 24 ms`), or via the hero **Skip animation** button. Each of the 5 pages also renders a distinct local HD forest background from `assets/backgrounds/`.
 
 ---
 

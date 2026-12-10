@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import json
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
-import numpy as np
 import pandas as pd
 import streamlit as st
 from PIL import Image, ImageOps
@@ -25,7 +23,9 @@ from ui.components import (
     render_figure_card,
     render_kpi_card,
     render_methodology_timeline,
+    render_page_banner,
     render_pipeline_steps,
+    render_section_heading,
     render_sidebar_brand,
     render_sidebar_model_status,
     render_species_grid,
@@ -85,7 +85,6 @@ def _load_sample_credits() -> pd.DataFrame:
     if not credits_path.exists():
         return pd.DataFrame()
     df = pd.read_csv(credits_path)
-    # Keep only rows whose image file actually exists on disk
     df = df[df["sample_file"].apply(lambda f: (SAMPLES_DIR / str(f)).exists())].reset_index(drop=True)
     return df
 
@@ -107,10 +106,10 @@ def _navigate_to(page_name: str) -> None:
     st.rerun()
 
 
-def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effects_on: bool) -> None:
-    """Page 1: Forest hero, KPI cards, species grid, 4-step pipeline, and diel scroll story."""
+def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> None:
+    """Page 1: Forest hero, uniform KPI cards, uniform species grid, 4-step pipeline, and diel scroll."""
     species_names = [sp["common_name"] for sp in cfg["species"]]
-    render_home_hero(species_names=species_names, effects_enabled=effects_on)
+    render_home_hero(species_names=species_names, effects_enabled=True)
 
     cta_col1, cta_col2, _ = st.columns([1.2, 1.2, 3.6])
     with cta_col1:
@@ -120,7 +119,6 @@ def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effects_
         if st.button("Analyze a batch", use_container_width=True):
             _navigate_to("Batch and Activity")
 
-    # Real metrics from outputs/*/metrics.json (never hard-coded)
     outputs_dir = resolve_project_path(cfg, "outputs_dir")
     metrics_list = load_all_metrics(outputs_dir)
     best_metrics = select_best_model(metrics_list) if metrics_list else None
@@ -142,8 +140,8 @@ def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effects_
     with k5:
         render_kpi_card("Macro F1", macro_f1_str, "Balanced across classes")
 
-    st.markdown("---")
-    st.subheader("Meet the 10 Target Species")
+    st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
+    render_section_heading("Meet the 10 Target Species")
     render_species_grid(cfg["species"])
 
     with st.expander("Show as table"):
@@ -160,19 +158,24 @@ def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effects_
         )
         st.dataframe(species_df, use_container_width=True, hide_index=True)
 
-    st.markdown("---")
-    st.subheader("How VanaDrishti Works")
+    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
+    render_section_heading("How VanaDrishti Works")
     render_pipeline_steps()
 
-    st.markdown("---")
-    render_sunset_scroll(effects_enabled=effects_on)
-    if st.button("See activity analytics →"):
+    st.markdown("<div style='height:0.9rem'></div>", unsafe_allow_html=True)
+    render_sunset_scroll(effects_enabled=True)
+    st.markdown("<div style='height:0.4rem'></div>", unsafe_allow_html=True)
+    if st.button("See activity analytics"):
         _navigate_to("Batch and Activity")
 
 
-def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effects_on: bool) -> None:
+def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> None:
     """Page 2: Two-column Identify page with pond ripple, sample buttons, donut ring, and Grad-CAM blend."""
-    st.title("Identify Wildlife Species")
+    render_page_banner(
+        "Single-Frame Classification & Explainability",
+        "Identify Wildlife Species",
+        "Upload a wildlife photo or pick a held-out test sample to inspect top-3 predictions and Grad-CAM focus.",
+    )
 
     if loaded_model is None:
         _render_missing_model_notice()
@@ -185,7 +188,7 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
 
     with col_left:
         has_upload = st.session_state.get("identify_uploader") is not None
-        render_pond_ripple(effects_enabled=effects_on, pulse_on_load=has_upload)
+        render_pond_ripple(effects_enabled=True, pulse_on_load=has_upload)
 
         uploaded = st.file_uploader(
             "Upload a wildlife or camera-trap image (JPG, PNG, WEBP)",
@@ -195,7 +198,7 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
 
         selected_sample_row: Optional[dict[str, Any]] = None
         if not credits_df.empty:
-            st.markdown("**Or try a test-split sample:**")
+            render_section_heading("Or try a test-split sample")
             btn_cols = st.columns(4)
             for idx, row in credits_df.iterrows():
                 with btn_cols[idx % 4]:
@@ -219,7 +222,7 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
             pil_img = None
 
         if selected_sample_row is not None:
-            st.caption(
+            st.info(
                 f"Sample credit: **{selected_sample_row['common_name']}** | "
                 f"Creator: `{selected_sample_row['creator']}` | License: `{selected_sample_row['license']}` "
                 "(no coordinates stored)"
@@ -229,7 +232,7 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
         if pil_img is None:
             st.markdown(
                 """
-                <div class="vd-glass-card">
+                <div class="vd-glass-card" style="min-height:auto;">
                     <div class="vd-serif" style="font-size:1.2rem;color:#0B1F17;">Awaiting camera-trap frame</div>
                     <p style="font-size:0.9rem;color:#3A5243;margin-top:0.4rem;">
                         Upload a photo on the left or click any <strong>Try a sample</strong> button to view
@@ -249,10 +252,10 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
             threshold=threshold,
         )
 
-        st.markdown("**Top-3 Species Probabilities**")
+        bars_html = ['<div class="vd-frosted-section"><div style="font-weight:700;margin-bottom:0.65rem;">Top-3 Species Probabilities</div>']
         for pred in result["predictions"]:
             pct = pred["probability"] * 100.0
-            st.markdown(
+            bars_html.append(
                 f"""
                 <div style="margin-bottom:0.55rem;">
                     <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;">
@@ -263,12 +266,13 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
                         <div style="width:{pct:.1f}%;height:100%;background:linear-gradient(90deg,#3E7C54,#7FB069);border-radius:999px;"></div>
                     </div>
                 </div>
-                """,
-                unsafe_allow_html=True,
+                """
             )
+        bars_html.append("</div>")
+        st.markdown("".join(bars_html), unsafe_allow_html=True)
 
-    st.markdown("---")
-    st.subheader("Grad-CAM Visual Explanation")
+    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
+    render_section_heading("Grad-CAM Visual Explanation")
     blend_pct = st.slider("Heatmap blend opacity (%)", min_value=0, max_value=100, value=70, step=5)
 
     cam_img = explain(
@@ -281,17 +285,20 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
 
     c_cam1, c_cam2 = st.columns(2)
     with c_cam1:
+        st.markdown('<div class="vd-figure-card">', unsafe_allow_html=True)
         st.image(pil_img, caption="What the camera saw", use_container_width=True)
+        st.markdown("</div>", unsafe_allow_html=True)
     with c_cam2:
+        st.markdown('<div class="vd-figure-card">', unsafe_allow_html=True)
         if cam_img is not None:
-            # Blend aligned 224x224 center crop with the Grad-CAM overlay using the opacity slider
             resized_orig = ImageOps.fit(pil_img, cam_img.size, method=Image.Resampling.LANCZOS)
             blended = Image.blend(resized_orig, cam_img, alpha=blend_pct / 100.0)
             st.image(blended, caption=f"What the AI looked at ({result['top_label']}, {blend_pct}% blend)", use_container_width=True)
         else:
             st.info("Grad-CAM overlay unavailable.")
+        st.markdown("</div>", unsafe_allow_html=True)
 
-    st.caption(
+    st.info(
         "**Legend:** Warm colors (red/yellow) = stronger influence on the prediction; cool blue = background ignored. "
         "If warm regions focus on stripes, spots, antlers, or ears rather than foliage, the prediction rests on real animal features."
     )
@@ -299,7 +306,11 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel], effe
 
 def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> None:
     """Page 3: Stepper, sample demo batch, KPI cards, and tabbed activity/RAI analytics."""
-    st.title("Batch Identification & Activity Analytics")
+    render_page_banner(
+        "Ecological Survey & Temporal Clustering",
+        "Batch Identification & Activity Analytics",
+        "Group consecutive detections into 30-minute independent events, classify diel guilds, and compute RAI.",
+    )
 
     if loaded_model is None:
         _render_missing_model_notice()
@@ -461,7 +472,11 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
 
 def page_model_report(cfg: dict[str, Any]) -> None:
     """Page 4: Selected model hero card, highlighted comparison table, and tabbed artifacts."""
-    st.title("Model Evaluation Report")
+    render_page_banner(
+        "Kaggle GPU Benchmark & Calibration",
+        "Model Evaluation Report",
+        "Metrics loaded directly from outputs/*/metrics.json and results/comparison.md.",
+    )
 
     outputs_dir = resolve_project_path(cfg, "outputs_dir")
     results_dir = resolve_project_path(cfg, "results_dir")
@@ -477,7 +492,7 @@ def page_model_report(cfg: dict[str, Any]) -> None:
     best = select_best_model(metrics_list)
     st.markdown(
         f"""
-        <div class="vd-glass-card" style="margin-bottom:1.1rem;">
+        <div class="vd-glass-card" style="margin-bottom:1.1rem;min-height:auto;">
             <div class="vd-kpi-label">Selected Best Model (Ranked by Test Macro F1)</div>
             <div class="vd-serif" style="font-size:1.75rem;color:#0B1F17;font-weight:700;">{best['model_name']}</div>
             <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.55rem;font-size:0.9rem;">
@@ -513,7 +528,7 @@ def page_model_report(cfg: dict[str, Any]) -> None:
         target = col.min() if col.name in ("Params (M)", "Size (MB)", "CPU ms/img") else col.max()
         return ["background-color: #E8F1EA; color: #0B1F17; font-weight: 700;" if v == target else "" for v in col]
 
-    st.subheader("Model Benchmark Comparison")
+    render_section_heading("Model Benchmark Comparison")
     st.dataframe(comp_df.style.apply(_highlight_best, axis=0), use_container_width=True, hide_index=True)
 
     comparison_png = results_dir / "comparison.png"
@@ -579,15 +594,19 @@ def page_model_report(cfg: dict[str, Any]) -> None:
 
 def page_about_ethics() -> None:
     """Page 5: Methodology timeline, 4 limitations, conservation ethics, and acknowledgements."""
-    st.title("About, Methodology & Conservation Ethics")
+    render_page_banner(
+        "Transparency, Provenance & Safeguards",
+        "About, Methodology & Conservation Ethics",
+        "A free, India-focused wildlife identification and activity analytics pipeline.",
+    )
 
     left, right = st.columns([1.1, 1.0], gap="large")
     with left:
-        st.subheader("Methodology Timeline")
+        render_section_heading("Methodology Timeline")
         render_methodology_timeline()
 
     with right:
-        st.subheader("Known Limitations")
+        render_section_heading("Known Limitations")
         st.warning(
             """
             1. **Domain Gap (iNaturalist vs. Real Camera Traps):** Community wildlife photographs are typically better
@@ -603,7 +622,7 @@ def page_about_ethics() -> None:
             """
         )
 
-        st.subheader("Conservation Ethics")
+        render_section_heading("Conservation Ethics")
         st.error(
             "**Zero Geolocation Policy:** Exact locations (`decimalLatitude` / `decimalLongitude`) of endangered species "
             "are **never** downloaded, stored in `metadata.csv`, or displayed in this app. Protecting precise locations "
@@ -611,19 +630,25 @@ def page_about_ethics() -> None:
             "and wildlife disturbance."
         )
 
-    st.markdown("---")
-    st.subheader("Acknowledgements & Open-Source Licences")
+    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
     st.markdown(
         """
-        - **Biodiversity Data:** [GBIF](https://www.gbif.org/) and [iNaturalist](https://www.inaturalist.org/) community
-          observers sharing open-licensed (`CC0`, `CC-BY`, `CC-BY-NC`) Indian wildlife records.
-        - **Core Libraries:** PyTorch, `timm`, `pytorch-grad-cam`, Albumentations, Plotly, and Streamlit.
-        """
+        <div class="vd-frosted-section">
+            <h3 style="margin-top:0;">Acknowledgements & Open-Source Licences</h3>
+            <ul style="margin-bottom:0;">
+                <li><strong>Biodiversity Data:</strong> <a href="https://www.gbif.org/">GBIF</a> and
+                    <a href="https://www.inaturalist.org/">iNaturalist</a> community observers sharing open-licensed
+                    (<code>CC0</code>, <code>CC-BY</code>, <code>CC-BY-NC</code>) Indian wildlife records.</li>
+                <li><strong>Core Libraries:</strong> PyTorch, <code>timm</code>, <code>pytorch-grad-cam</code>,
+                    Albumentations, Plotly, and Streamlit.</li>
+            </ul>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 
 def main() -> None:
-    inject_theme()
     cfg = load_config()
     loaded_model = get_cached_model()
 
@@ -642,16 +667,15 @@ def main() -> None:
             st.session_state["nav_page"] = selected
 
         st.markdown("---")
-        effects_on = st.toggle("Visual effects: On / Reduced", value=True, key="visual_effects")
-        st.caption("Turn off for static, reduced-motion mode.")
-        st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
         render_sidebar_model_status(loaded_model.model_name if loaded_model else None)
 
     active_page = st.session_state["nav_page"]
+    inject_theme(active_page)
+
     if active_page == "Home":
-        page_home(cfg, loaded_model, effects_on=effects_on)
+        page_home(cfg, loaded_model)
     elif active_page == "Identify":
-        page_identify(cfg, loaded_model, effects_on=effects_on)
+        page_identify(cfg, loaded_model)
     elif active_page == "Batch and Activity":
         page_batch_activity(cfg, loaded_model)
     elif active_page == "Model Report":

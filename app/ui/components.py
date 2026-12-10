@@ -25,7 +25,7 @@ SPECIES_META: dict[str, dict[str, str]] = {
 def _species_svg_icon() -> str:
     """Return a clean inline SVG wildlife track icon."""
     return (
-        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3E7C54" '
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3E7C54" '
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         '<circle cx="6.5" cy="8.5" r="1.4"/><circle cx="10.5" cy="5.5" r="1.4"/>'
         '<circle cx="14.5" cy="5.5" r="1.4"/><circle cx="18.5" cy="8.5" r="1.4"/>'
@@ -55,14 +55,40 @@ def render_sidebar_brand() -> None:
 def render_sidebar_model_status(model_name: Optional[str]) -> None:
     """Render glassmorphism model status indicator at the bottom of the sidebar."""
     if model_name:
-        badge = f"<span style='color:#7FB069;font-weight:600;'>● Model loaded:</span> <code>{model_name}</code>"
+        badge = (
+            "<span style='color:#7FB069;font-weight:600;'>● Model loaded:</span> "
+            f"<span class='vd-model-pill'>{model_name}</span>"
+        )
     else:
-        badge = "<span style='color:#E0A030;font-weight:600;'>○ Model:</span> <code>not yet trained</code>"
+        badge = (
+            "<span style='color:#E0A030;font-weight:600;'>○ Model:</span> "
+            "<span class='vd-model-pill'>not yet trained</span>"
+        )
     st.markdown(f'<div class="vd-sidebar-glass" style="font-size:0.84rem;">{badge}</div>', unsafe_allow_html=True)
 
 
+def render_page_banner(eyebrow: str, title: str, subtitle: str = "") -> None:
+    """Render a frosted dark-forest glass header banner readable over any background photo."""
+    sub_html = f'<p class="vd-page-sub">{subtitle}</p>' if subtitle else ""
+    st.markdown(
+        f"""
+        <div class="vd-page-banner">
+            <div class="vd-page-eyebrow">{eyebrow}</div>
+            <h1 class="vd-page-title">{title}</h1>
+            {sub_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_section_heading(title: str) -> None:
+    """Render a readable frosted pill heading directly over background wallpapers."""
+    st.markdown(f'<div class="vd-section-heading">{title}</div>', unsafe_allow_html=True)
+
+
 def render_kpi_card(label: str, value: str | int, sub: str = "") -> None:
-    """Render a glassmorphic KPI metric card."""
+    """Render a uniform-height glassmorphic KPI metric card."""
     sub_html = f'<div class="vd-kpi-sub">{sub}</div>' if sub else ""
     st.markdown(
         f"""
@@ -77,30 +103,32 @@ def render_kpi_card(label: str, value: str | int, sub: str = "") -> None:
 
 
 def render_species_grid(species_list: list[dict[str, Any]]) -> None:
-    """Render the 10 target species as forest cards in a 5-column responsive grid."""
-    cols = st.columns(5)
-    for idx, sp in enumerate(species_list):
+    """Render the 10 target species in a uniform 5-column CSS grid."""
+    cards: list[str] = []
+    for sp in species_list:
         slug = sp["slug"]
         meta = SPECIES_META.get(slug, {"code": "SP", "iucn": ""})
         tag_html = ""
         if meta["iucn"]:
             tag_cls = "vd-tag vd-tag-amber" if meta["iucn"] == "Endangered" else "vd-tag"
             tag_html = f'<span class="{tag_cls}">IUCN: {meta["iucn"]}</span>'
-        with cols[idx % 5]:
-            st.markdown(
-                f"""
-                <div class="vd-species-card">
+
+        cards.append(
+            f"""
+            <div class="vd-species-card">
+                <div>
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                         {_species_svg_icon()}
                         <span class="vd-mono" style="font-size:0.72rem;color:#3A5243;">{meta['code']}</span>
                     </div>
                     <div class="vd-species-title">{sp['common_name']}</div>
                     <div class="vd-species-sci">{sp['scientific_name']}</div>
-                    {tag_html}
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )
+                <div class="vd-tag-slot">{tag_html}</div>
+            </div>
+            """
+        )
+    st.markdown(f'<div class="vd-species-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 
 def render_pipeline_steps() -> None:
@@ -142,7 +170,7 @@ def render_confidence_ring_card(
 
     st.markdown(
         f"""
-        <div class="vd-glass-card" style="display:flex;align-items:center;gap:1.25rem;margin-bottom:1rem;">
+        <div class="vd-glass-card" style="flex-direction:row;align-items:center;justify-content:flex-start;gap:1.25rem;margin-bottom:1rem;min-height:auto;">
             <svg width="86" height="86" viewBox="0 0 86 86" role="img" aria-label="Confidence {pct:.1f}%">
                 <circle cx="43" cy="43" r="{radius}" fill="none" stroke="#E8F1EA" stroke-width="8" />
                 <circle cx="43" cy="43" r="{radius}" fill="none" stroke="{ring_color}" stroke-width="8"
@@ -191,7 +219,7 @@ def render_stepper(active_step: int) -> None:
 
 
 def render_methodology_timeline() -> None:
-    """Render methodology as a clean vertical forest timeline."""
+    """Render methodology as a clean vertical forest timeline card."""
     items = [
         ("1. Data Sourcing", "Open-licensed Indian wildlife images (CC0, CC-BY, CC-BY-NC) queried via GBIF / iNaturalist Research-Grade observations."),
         ("2. Leakage Prevention", "Perceptual hash (pHash) deduplication and StratifiedGroupKFold splitting by occurrence_key so same-sighting photos never cross splits."),
@@ -199,10 +227,9 @@ def render_methodology_timeline() -> None:
         ("4. Explainability", "Architecture-aware Grad-CAM overlays highlight the visual features driving each species prediction."),
         ("5. Ecological Safety", "Predictions below 60% confidence defer to human review; exact GPS coordinates are never stored or displayed."),
     ]
-    blocks = []
-    for title, body in items:
-        blocks.append(
-            f'<div class="vd-timeline-item"><strong style="color:#0B1F17;">{title}</strong>'
-            f'<div style="font-size:0.9rem;color:#3A5243;margin-top:0.15rem;">{body}</div></div>'
-        )
-    st.markdown("".join(blocks), unsafe_allow_html=True)
+    blocks = [
+        f'<div class="vd-timeline-item"><strong style="color:#0B1F17;">{title}</strong>'
+        f'<div style="font-size:0.9rem;color:#3A5243;margin-top:0.15rem;">{body}</div></div>'
+        for title, body in items
+    ]
+    st.markdown(f'<div class="vd-timeline-card">{"".join(blocks)}</div>', unsafe_allow_html=True)
