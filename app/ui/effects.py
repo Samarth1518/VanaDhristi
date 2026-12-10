@@ -99,22 +99,19 @@ def render_home_hero(species_names: list[str], effects_enabled: bool = True) -> 
     margin: 0.25rem 0 0.35rem 0;
   }}
   .hero-logo-wrap {{
-    background: rgba(246, 243, 234, 0.14);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(127, 176, 105, 0.45);
-    border-radius: 20px;
-    padding: 14px 18px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
     display: flex;
     align-items: center;
     justify-content: center;
   }}
   .hero-logo {{
-    width: 148px;
+    width: 158px;
     height: auto;
     display: block;
-    filter: drop-shadow(0 0 5px rgba(246, 243, 234, 0.78)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 0 6px rgba(246, 243, 234, 0.72)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
   }}
   .eyebrow {{
     font-family: 'JetBrains Mono', monospace;
