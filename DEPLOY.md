@@ -1,6 +1,19 @@
-# Deploying VanaDrishti to Hugging Face Spaces
+# Deploying VanaDrishti
 
-This guide walks through deploying the VanaDrishti Streamlit app on **Hugging Face Spaces** (free CPU tier).
+**Live Streamlit Community Cloud Deployment:** https://vanadhristi-samarth.streamlit.app/
+
+## Option A: Streamlit Community Cloud (Active & Free)
+
+1. Push your repository to GitHub (with Git LFS tracking `*.pth` in `.gitattributes`).
+2. Visit https://share.streamlit.io → **Create app** → **Deploy a public app from GitHub**.
+3. Set Repository (`Samarth1518/VanaDhristi`), Branch (`main`), Main file path (`app/app.py`), Python `3.11`, and click **Deploy**.
+4. Use **Manage app → Settings → General → App URL** to customize the subdomain.
+
+---
+
+## Option B: Deploying VanaDrishti to Hugging Face Spaces (Docker / Paid Tier)
+
+This guide walks through deploying the VanaDrishti Streamlit app on **Hugging Face Spaces**.
 
 ---
 

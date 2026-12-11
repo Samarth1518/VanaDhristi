@@ -1,8 +1,11 @@
 # VanaDrishti — Indian Wildlife Species Identification, Grad-CAM Explainability & Activity Analytics
 
+**Live Web App:** https://vanadhristi-samarth.streamlit.app/  
+**Complete Project Guide (A–Z):** [understanding.md](understanding.md)
+
 VanaDrishti is a final-year engineering project providing a reproducible, open-source CNN pipeline to identify 10 Indian wildlife species from camera-trap-style imagery, explain model predictions using **Grad-CAM**, and compute ecological activity/abundance analytics inside an interactive **Streamlit** application.
 
-> **Benchmark Status:** Model weights are **not yet trained** until you execute the Kaggle GPU training notebook (`notebooks/kaggle_train.ipynb`) and run `python -m src.compare`.
+> **Benchmark Winner:** `convnext_tiny` — **89.60%** Test Accuracy, **89.63%** Macro F1, **72.40%** Simulated-Night Accuracy *(synthetic `InfraredSim`)*, with **98.56%** accuracy at **83.2%** coverage under the `0.60` confidence cutoff (see [results/comparison.md](results/comparison.md)).
 
 ---
 
