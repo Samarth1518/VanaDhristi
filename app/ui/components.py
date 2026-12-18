@@ -175,6 +175,7 @@ def render_confidence_ring_card(
     confidence: float,
     is_uncertain: bool,
     threshold: float,
+    status_label: Optional[str] = None,
 ) -> None:
     """Render the prediction result glass card with an inline SVG confidence donut."""
     pct = max(0.0, min(100.0, confidence * 100.0))
@@ -183,7 +184,7 @@ def render_confidence_ring_card(
     dash_offset = circumference * (1.0 - confidence)
     ring_color = "#E0A030" if is_uncertain else "#3E7C54"
     status_cls = "vd-tag vd-tag-amber" if is_uncertain else "vd-tag vd-tag-green"
-    status_text = "Uncertain: needs expert review" if is_uncertain else "Confident"
+    status_text = status_label if status_label else ("Uncertain: needs expert review" if is_uncertain else "Confident")
 
     st.markdown(
         f"""

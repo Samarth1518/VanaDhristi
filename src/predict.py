@@ -125,7 +125,7 @@ def discover_default_model(config_path: Optional[str] = None) -> Optional[dict[s
     return None
 
 
-@torch.no_grad()
+@torch.inference_mode()
 def predict_topk(
     pil_image: Image.Image,
     k: int = 3,

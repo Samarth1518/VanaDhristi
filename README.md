@@ -197,3 +197,9 @@ VanaDrishti/
 ├── results/                     # Model comparison markdown and plots
 └── docs/                        # Report template, Viva Q&A, Ethics & Limitations
 ```
+
+### Identify Polish
+- **All detected animals grid**: Displays up to 6 detected animal cards with lazy, cached per-`(image hash, box index)` Grad-CAM overlays controlled by the blend-opacity slider.
+- **Three-way target wording**: Classifier confidence `>= 0.60` shows the species, `0.40` to `< 0.60` shows `Uncertain: needs expert review`, and `< 0.40` shows `Animal outside the 10 target species`.
+- **Overlap flagging**: Boxes with `> 30%` area covered by another animal box are flagged as `overlaps another animal` and capped at `Uncertain: needs expert review` without changing the numeric confidence.
+- **Scalable box labels**: `draw_detections` scales font size and box line width to image dimensions using matplotlib's bundled `DejaVuSans.ttf`, keeps labels inside image bounds without overlapping each other, and shortens long status text on boxes.

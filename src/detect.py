@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from src.config import get_project_root, load_config
 from src.utils import get_logger
@@ -73,7 +73,9 @@ def load_detector(
 
         sess_opts = ort.SessionOptions()
         sess_opts.inter_op_num_threads = 1
-        sess_opts.intra_op_num_threads = 2
+        sess_opts.intra_op_num_threads = 1
+        sess_opts.enable_cpu_mem_arena = False
+        sess_opts.enable_mem_pattern = False
         session = ort.InferenceSession(
             str(resolved_path),
             sess_options=sess_opts,
@@ -243,6 +245,86 @@ def detect_animals(
     return detections
 
 
+def compute_label_style(width: int, height: int) -> tuple[int, int]:
+    """Return (font_size_px, box_line_width_px) scaled to the image's shorter side."""
+    short_side = max(1, min(int(width), int(height)))
+    font_size = int(round(max(12.0, min(28.0, short_side * 0.022))))
+    line_width = max(2, min(6, int(round(short_side * 0.005))))
+    return font_size, line_width
+
+
+def _load_label_font(font_size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Load the bundled DejaVuSans font from matplotlib so local and cloud renders match."""
+    try:
+        import matplotlib
+
+        font_path = Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "DejaVuSans.ttf"
+        if font_path.exists():
+            return ImageFont.truetype(str(font_path), size=font_size)
+    except Exception:
+        pass
+    return ImageFont.load_default()
+
+
+def _format_box_label(animal_idx: int, ar: dict[str, Any]) -> str:
+    """Shorten long status labels for compact bounding-box tags."""
+    sp = str(ar.get("species", ""))
+    sp_conf = float(ar.get("confidence", 0.0))
+    if ar.get("outside_target_species") or "outside" in sp.lower():
+        short_sp = "Outside target"
+    elif ar.get("uncertain") or "uncertain" in sp.lower():
+        short_sp = "Uncertain"
+    else:
+        short_sp = sp
+    return f"#{animal_idx + 1} {short_sp} ({sp_conf:.0%})"
+
+
+def _rect_overlap_area(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
+    ix1 = max(a[0], b[0])
+    iy1 = max(a[1], b[1])
+    ix2 = min(a[2], b[2])
+    iy2 = min(a[3], b[3])
+    return max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+
+
+def _place_label_rect(
+    x1: float,
+    y1: float,
+    y2: float,
+    pill_w: float,
+    pill_h: float,
+    img_w: float,
+    img_h: float,
+    placed_rects: list[tuple[float, float, float, float]],
+) -> tuple[float, float, float, float]:
+    """Choose a label pill position clamped inside the image that avoids existing labels."""
+    max_x = max(0.0, img_w - pill_w)
+    max_y = max(0.0, img_h - pill_h)
+    base_x = min(max(0.0, x1), max_x)
+
+    candidates_y = [
+        y1 - pill_h - 2.0,
+        y1 + 2.0,
+        y2 + 2.0,
+    ]
+    # Add stepped vertical candidates in case boxes share similar top coordinates
+    for step in range(1, 5):
+        candidates_y.append(y1 + 2.0 + step * (pill_h + 3.0))
+
+    best_rect: Optional[tuple[float, float, float, float]] = None
+    best_overlap = float("inf")
+    for cy in candidates_y:
+        ly = min(max(0.0, cy), max_y)
+        rect = (base_x, ly, min(img_w, base_x + pill_w), min(img_h, ly + pill_h))
+        overlap = sum(_rect_overlap_area(rect, prev) for prev in placed_rects)
+        if overlap == 0.0:
+            return rect
+        if overlap < best_overlap:
+            best_overlap = overlap
+            best_rect = rect
+    return best_rect if best_rect is not None else (base_x, 0.0, min(img_w, base_x + pill_w), min(img_h, pill_h))
+
+
 def draw_detections(
     pil_image: Image.Image,
     detections: list[dict[str, Any]],
@@ -251,6 +333,8 @@ def draw_detections(
     """Return a copy of `pil_image` annotated with detector bounding boxes and labels."""
     annotated = pil_image.convert("RGB").copy()
     draw = ImageDraw.Draw(annotated)
+    font_size, line_width = compute_label_style(annotated.width, annotated.height)
+    font = _load_label_font(font_size)
     color_map = {
         "animal": "#4CAF50",
         "person": "#E0A030",
@@ -258,6 +342,10 @@ def draw_detections(
     }
 
     animal_idx = 0
+    placed_rects: list[tuple[float, float, float, float]] = []
+    pad_x = max(4, font_size // 3)
+    pad_y = max(2, font_size // 5)
+
     for det in detections:
         x1, y1, x2, y2 = det["bbox"]
         cat = det["category"]
@@ -266,15 +354,28 @@ def draw_detections(
 
         label = f"{cat} {conf:.0%}"
         if cat == "animal" and animal_results and animal_idx < len(animal_results):
-            ar = animal_results[animal_idx]
-            sp = ar["species"]
-            sp_conf = ar["confidence"]
-            label = f"#{animal_idx + 1} {sp} ({sp_conf:.0%})"
+            label = _format_box_label(animal_idx, animal_results[animal_idx])
             animal_idx += 1
 
-        draw.rectangle([x1, y1, x2, y2], outline=color, width=3)
-        text_y = max(0.0, y1 - 16.0)
-        draw.rectangle([x1, text_y, min(float(annotated.width), x1 + len(label) * 7.2 + 8), text_y + 16.0], fill=color)
-        draw.text((x1 + 4, text_y + 2), label, fill="#FFFFFF")
+        draw.rectangle([x1, y1, x2, y2], outline=color, width=line_width)
+        tb = draw.textbbox((0, 0), label, font=font)
+        tw = float(tb[2] - tb[0])
+        th = float(tb[3] - tb[1])
+        pill_w = tw + 2 * pad_x
+        pill_h = th + 2 * pad_y
+
+        rect = _place_label_rect(
+            x1=float(x1),
+            y1=float(y1),
+            y2=float(y2),
+            pill_w=pill_w,
+            pill_h=pill_h,
+            img_w=float(annotated.width),
+            img_h=float(annotated.height),
+            placed_rects=placed_rects,
+        )
+        placed_rects.append(rect)
+        draw.rectangle([rect[0], rect[1], rect[2], rect[3]], fill=color)
+        draw.text((rect[0] + pad_x - tb[0], rect[1] + pad_y - tb[1]), label, fill="#FFFFFF", font=font)
 
     return annotated
