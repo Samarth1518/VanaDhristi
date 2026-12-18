@@ -101,6 +101,7 @@ def build_events(df: pd.DataFrame, gap_minutes: int = 30) -> pd.DataFrame:
                 "image_count",
                 "max_confidence",
                 "hour",
+                "group_size",
             ]
         )
 
@@ -111,6 +112,10 @@ def build_events(df: pd.DataFrame, gap_minutes: int = 30) -> pd.DataFrame:
 
     if "confidence" not in work.columns:
         work["confidence"] = 1.0
+
+    if "animal_count" not in work.columns:
+        work["animal_count"] = 1
+    work["animal_count"] = pd.to_numeric(work["animal_count"], errors="coerce").fillna(1).astype(int)
 
     work["timestamp"] = pd.to_datetime(work["timestamp"], errors="coerce")
 
@@ -141,6 +146,7 @@ def build_events(df: pd.DataFrame, gap_minutes: int = 30) -> pd.DataFrame:
                         "image_count": int(len(ev_grp)),
                         "max_confidence": round(float(ev_grp["confidence"].max()), 4),
                         "hour": int(start_ts.hour),
+                        "group_size": int(ev_grp["animal_count"].max()),
                     }
                 )
                 event_counter += 1
@@ -156,6 +162,7 @@ def build_events(df: pd.DataFrame, gap_minutes: int = 30) -> pd.DataFrame:
                 "image_count": 1,
                 "max_confidence": round(float(row["confidence"]), 4),
                 "hour": None,
+                "group_size": int(row["animal_count"]),
             }
         )
         event_counter += 1

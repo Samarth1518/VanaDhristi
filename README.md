@@ -139,6 +139,15 @@ python -m src.compare
 ```
 This writes `results/comparison.md`, `results/comparison.png`, and copies the best model's `best.pth` and `class_names.json` into `models/`.
 
+## Detector Stage & Real-World Camera-Trap Evaluation
+VanaDrishti includes an additive CPU animal-detection stage (`src/detect.py`, `src/pipeline.py`) powered by **MegaDetector V6 (`MDV6-yolov10n`)** exported to ONNX (`models/mdv6-yolov10n.onnx`, `9.29 MB`) and executed via `onnxruntime==1.32.0`:
+- **Role:** Filters empty frames, rejects person/vehicle frames before species classification, crops detected animals with 10% padding, and counts multiple animals per frame (`group_size` per independent event).
+- **Resource footprint:** `21.41 MB` RAM delta on detector load; `677.9 MB` total app RSS RAM with both `convnext_tiny` and `MDV6-yolov10n` loaded (`8.77 s` cold start + first inference); `44.27 ms/image` mean detector CPU latency.
+- **Fallback:** If `onnxruntime` or the ONNX weights fail to load, the app silently falls back to whole-image classification (`"Detector unavailable, using classifier only"`).
+- **Real-world benchmark (`results/realworld.md`):** On **359** images from LILA BC SWG Camera Traps (Vietnam/Laos), empty-frame recall is **79.7%** (precision **84.3%**), non-target uncertainty rate is **68.9%**, and confident accuracy on overlapping target species (`Sambar`, `Wild boar`) is **85.4%** (see [docs/DETECTOR_NOTES.md](docs/DETECTOR_NOTES.md) and [docs/REALWORLD_EVAL.md](docs/REALWORLD_EVAL.md)).
+
+---
+
 ## Launch Streamlit App
 ```bash
 streamlit run app/app.py
@@ -174,6 +183,8 @@ VanaDrishti/
 │   ├── dataset.py               # StratifiedGroupKFold splits + Albumentations + InfraredSim
 │   ├── train.py                 # Two-stage timm fine-tuning + evaluation metrics
 │   ├── compare.py               # Model ranking + results/comparison.{md,png}
+│   ├── detect.py                # MegaDetector V6 ONNX animal/person/vehicle detector
+│   ├── pipeline.py              # Two-stage detector + classifier pipeline with fallback
 │   ├── predict.py               # Top-k inference + 0.60 uncertainty flagging
 │   ├── gradcam.py               # Architecture-aware Grad-CAM overlays
 │   ├── analytics.py             # 30-min event grouping, activity guilds, RAI, Plotly charts

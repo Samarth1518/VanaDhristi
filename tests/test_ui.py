@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -12,7 +14,7 @@ PAGES = ["Home", "Identify", "Batch and Activity", "Model Report", "About and Et
 
 
 def test_all_pages_render_without_exceptions() -> None:
-    """Render every page via AppTest, asserting zero runtime exceptions."""
+    """Render every page via AppTest with detector available, asserting zero runtime exceptions."""
     at = AppTest.from_file(APP_PATH, default_timeout=45)
     at.run()
     assert not at.exception, f"Home raised: {at.exception}"
@@ -20,6 +22,22 @@ def test_all_pages_render_without_exceptions() -> None:
     for page_name in PAGES:
         at.sidebar.radio[0].set_value(page_name).run()
         assert not at.exception, f"Page '{page_name}' raised: {at.exception}"
+
+
+def test_all_pages_render_when_detector_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Render every page cleanly when the detector fails to load (silent fallback)."""
+    monkeypatch.setattr("src.detect.load_detector", lambda *args, **kwargs: None)
+    st.cache_resource.clear()
+
+    at = AppTest.from_file(APP_PATH, default_timeout=45)
+    at.run()
+    assert not at.exception, f"Home raised with detector unavailable: {at.exception}"
+
+    for page_name in PAGES:
+        at.sidebar.radio[0].set_value(page_name).run()
+        assert not at.exception, f"Page '{page_name}' raised with detector unavailable: {at.exception}"
+
+    st.cache_resource.clear()
 
 
 def test_home_cta_navigation_buttons() -> None:

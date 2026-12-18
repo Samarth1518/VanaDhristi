@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -47,7 +48,9 @@ from src.analytics import (
 )
 from src.compare import load_all_metrics, select_best_model
 from src.config import load_config, resolve_project_path
+from src.detect import LoadedDetector, draw_detections, load_detector
 from src.gradcam import explain
+from src.pipeline import analyze_image
 from src.predict import UNCERTAIN_LABEL, LoadedModel, discover_default_model, load_model, predict_topk
 
 NAV_PAGES = ["Home", "Identify", "Batch and Activity", "Model Report", "About and Ethics"]
@@ -77,6 +80,15 @@ def get_cached_model() -> Optional[LoadedModel]:
         )
     except Exception as exc:
         st.error(f"Failed to load model weights: {exc}")
+        return None
+
+
+@st.cache_resource(show_spinner="Loading VanaDrishti animal detector...")
+def get_cached_detector() -> Optional[LoadedDetector]:
+    """Lazily load the ONNX animal detector once and cache it across reruns."""
+    try:
+        return load_detector()
+    except Exception:
         return None
 
 
@@ -170,8 +182,29 @@ def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> None:
         _navigate_to("Batch and Activity")
 
 
-def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> None:
-    """Page 2: Two-column Identify page with pond ripple, sample buttons, donut ring, and Grad-CAM blend."""
+def _render_status_chip(status: str) -> None:
+    """Render a clear status chip for Identify page pipeline results."""
+    chip_map = {
+        "empty": ("Empty frame", "#64748B", "rgba(100,116,139,0.14)"),
+        "human_or_vehicle": ("Person or vehicle", "#D97706", "rgba(217,119,6,0.16)"),
+        "animal": ("Animal", "#2E7D32", "rgba(46,125,50,0.16)"),
+        "uncertain": ("Uncertain: needs expert review", "#B45309", "rgba(224,160,48,0.18)"),
+    }
+    label, border_col, bg_col = chip_map.get(status, ("Animal", "#2E7D32", "rgba(46,125,50,0.16)"))
+    st.markdown(
+        f'<div style="display:inline-block;padding:0.3rem 0.85rem;border-radius:999px;'
+        f'border:1px solid {border_col};background:{bg_col};font-weight:700;font-size:0.86rem;'
+        f'margin-bottom:0.65rem;">Status: {label}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def page_identify(
+    cfg: dict[str, Any],
+    loaded_model: Optional[LoadedModel],
+    cached_detector: Optional[LoadedDetector] = None,
+) -> None:
+    """Page 2: Two-column Identify page with pond ripple, sample buttons, detector boxes, donut ring, and Grad-CAM blend."""
     render_page_banner(
         "Single-Frame Classification & Explainability",
         "Identify Wildlife Species",
@@ -184,12 +217,22 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> N
 
     threshold = float(cfg.get("confidence_threshold", 0.60))
     credits_df = _load_sample_credits()
+    detector_available = cached_detector is not None
 
     col_left, col_right = st.columns([1.0, 1.15], gap="large")
 
     with col_left:
         has_upload = st.session_state.get("identify_uploader") is not None
         render_pond_ripple(effects_enabled=True, pulse_on_load=has_upload)
+
+        use_detector = st.toggle(
+            "Use animal detector",
+            value=detector_available,
+            disabled=not detector_available,
+            key="identify_use_detector",
+        )
+        if not detector_available:
+            st.caption("Detector unavailable, using classifier only")
 
         uploaded = st.file_uploader(
             "Upload a wildlife or camera-trap image (JPG, PNG, WEBP)",
@@ -242,16 +285,77 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> N
             )
             return
 
-        result = predict_topk(pil_img, k=3, loaded_model=loaded_model, confidence_threshold=threshold)
+        analysis = analyze_image(
+            pil_img,
+            loaded_model=loaded_model,
+            detector=cached_detector,
+            use_detector=bool(use_detector and detector_available),
+            confidence_threshold=threshold,
+        )
+        _render_status_chip(analysis["status"])
+
+        if analysis["used_detector"]:
+            annotated_img = (
+                draw_detections(pil_img, analysis["detections"], analysis["animals"])
+                if analysis["detections"]
+                else pil_img
+            )
+            st.image(
+                annotated_img,
+                caption=f"Detector output ({analysis['animal_count']} animal(s) detected)",
+                use_container_width=True,
+            )
+
+        if analysis["status"] == "empty":
+            st.info(
+                "No animal, person, or vehicle was detected above the detector threshold. "
+                "This frame is filtered as **Empty frame**."
+            )
+            return
+
+        if analysis["status"] == "human_or_vehicle":
+            st.warning(
+                "Only **person** or **vehicle** detections were found. "
+                "For privacy and ecological filtering, non-wildlife frames are not passed to the species classifier."
+            )
+            return
+
+        animals = analysis["animals"]
+        if analysis["used_detector"] and animals:
+            per_animal_rows = [
+                {
+                    "#": idx + 1,
+                    "Species": a["species"],
+                    "Classifier Conf": f"{a['confidence']:.1%}",
+                    "Detector Conf": f"{a['detector_confidence']:.1%}" if a["detector_confidence"] is not None else "N/A",
+                    "Note": a["outside_target_note"] or ("Uncertain (<60%)" if a["uncertain"] else "Confident"),
+                }
+                for idx, a in enumerate(animals)
+            ]
+            render_glass_table(pd.DataFrame(per_animal_rows))
+
+        selected_idx = 0
+        if len(animals) > 1:
+            selected_idx = st.selectbox(
+                "Select detected animal for details & Grad-CAM",
+                options=list(range(len(animals))),
+                format_func=lambda i: f"Animal #{i + 1}: {animals[i]['species']} ({animals[i]['confidence']:.1%})",
+                key="identify_animal_selector",
+            )
+
+        selected_animal = animals[selected_idx]
+        if selected_animal.get("outside_target_species"):
+            st.warning(f"Low classifier confidence (<40%): **{selected_animal['outside_target_note']}**.")
+
         render_confidence_ring_card(
-            species_name=result["top_label"],
-            confidence=result["top_confidence"],
-            is_uncertain=result["is_uncertain"],
+            species_name=selected_animal["raw_species"],
+            confidence=selected_animal["confidence"],
+            is_uncertain=selected_animal["uncertain"],
             threshold=threshold,
         )
 
         bars_html = ['<div class="vd-frosted-section"><div style="font-weight:700;margin-bottom:0.65rem;">Top-3 Species Probabilities</div>']
-        for pred in result["predictions"]:
+        for pred in selected_animal["predictions"]:
             pct = pred["probability"] * 100.0
             bars_html.append(
                 '<div style="margin-bottom:0.55rem;">'
@@ -269,25 +373,30 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> N
     render_section_heading("Grad-CAM Visual Explanation")
     blend_pct = st.slider("Heatmap blend opacity (%)", min_value=0, max_value=100, value=70, step=5)
 
+    target_crop = selected_animal["crop_image"]
     cam_img = explain(
         loaded_model.model,
         loaded_model.model_name,
-        pil_img,
-        class_idx=result["top_class_idx"],
+        target_crop,
+        class_idx=selected_animal["top_class_idx"],
         img_size=loaded_model.img_size,
     )
 
     c_cam1, c_cam2 = st.columns(2)
     with c_cam1:
         st.markdown('<div class="vd-figure-card">', unsafe_allow_html=True)
-        st.image(pil_img, caption="What the camera saw", use_container_width=True)
+        st.image(
+            target_crop,
+            caption="What the camera saw" if not analysis["used_detector"] else f"Detected animal crop #{selected_idx + 1}",
+            use_container_width=True,
+        )
         st.markdown("</div>", unsafe_allow_html=True)
     with c_cam2:
         st.markdown('<div class="vd-figure-card">', unsafe_allow_html=True)
         if cam_img is not None:
-            resized_orig = ImageOps.fit(pil_img, cam_img.size, method=Image.Resampling.LANCZOS)
+            resized_orig = ImageOps.fit(target_crop, cam_img.size, method=Image.Resampling.LANCZOS)
             blended = Image.blend(resized_orig, cam_img, alpha=blend_pct / 100.0)
-            st.image(blended, caption=f"What the AI looked at ({result['top_label']}, {blend_pct}% blend)", use_container_width=True)
+            st.image(blended, caption=f"What the AI looked at ({selected_animal['raw_species']}, {blend_pct}% blend)", use_container_width=True)
         else:
             st.info("Grad-CAM overlay unavailable.")
         st.markdown("</div>", unsafe_allow_html=True)
@@ -298,7 +407,99 @@ def page_identify(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> N
     )
 
 
-def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> None:
+def _analyze_batch_frame(
+    rgb_img: Image.Image,
+    image_name: str,
+    camera_id: str,
+    ts: Optional[datetime],
+    ts_source: str,
+    loaded_model: LoadedModel,
+    cached_detector: Optional[LoadedDetector],
+    threshold: float,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Run two-stage pipeline on one batch frame and return (summary_row, event_rows)."""
+    analysis = analyze_image(
+        rgb_img,
+        loaded_model=loaded_model,
+        detector=cached_detector,
+        use_detector=cached_detector is not None,
+        confidence_threshold=threshold,
+    )
+    status = analysis["status"]
+    animal_count = int(analysis["animal_count"])
+    species_counts = analysis["species_counts"]
+    species_counts_str = ", ".join(f"{k}: {v}" for k, v in species_counts.items()) if species_counts else ""
+
+    if status == "empty":
+        summary = {
+            "image_name": image_name,
+            "camera_id": camera_id,
+            "timestamp": ts,
+            "timestamp_source": ts_source,
+            "predicted_species": "Empty frame",
+            "raw_top1_species": None,
+            "confidence": 0.0,
+            "uncertain": False,
+            "status": status,
+            "animal_count": 0,
+            "species_counts": "",
+        }
+        return summary, []
+
+    if status == "human_or_vehicle":
+        summary = {
+            "image_name": image_name,
+            "camera_id": camera_id,
+            "timestamp": ts,
+            "timestamp_source": ts_source,
+            "predicted_species": "Person or vehicle",
+            "raw_top1_species": None,
+            "confidence": 0.0,
+            "uncertain": False,
+            "status": status,
+            "animal_count": 0,
+            "species_counts": "",
+        }
+        return summary, []
+
+    animals = analysis["animals"]
+    top_animal = max(animals, key=lambda a: a["confidence"])
+    summary = {
+        "image_name": image_name,
+        "camera_id": camera_id,
+        "timestamp": ts,
+        "timestamp_source": ts_source,
+        "predicted_species": top_animal["species"],
+        "raw_top1_species": top_animal["raw_species"],
+        "confidence": round(float(top_animal["confidence"]), 4),
+        "uncertain": bool(top_animal["uncertain"]),
+        "status": status,
+        "animal_count": animal_count,
+        "species_counts": species_counts_str,
+    }
+
+    event_rows: list[dict[str, Any]] = []
+    by_sp: dict[str, list[dict[str, Any]]] = {}
+    for a in animals:
+        by_sp.setdefault(a["species"], []).append(a)
+    for sp_name, sp_list in by_sp.items():
+        event_rows.append(
+            {
+                "camera_id": camera_id,
+                "species": sp_name,
+                "timestamp": ts,
+                "confidence": round(float(max(x["confidence"] for x in sp_list)), 4),
+                "animal_count": len(sp_list),
+            }
+        )
+    return summary, event_rows
+
+
+def page_batch_activity(
+    cfg: dict[str, Any],
+    loaded_model: Optional[LoadedModel],
+    cached_detector: Optional[LoadedDetector] = None,
+) -> None:
     """Page 3: Stepper, sample demo batch, KPI cards, and tabbed activity/RAI analytics."""
     render_page_banner(
         "Ecological Survey & Temporal Clustering",
@@ -309,6 +510,9 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
     if loaded_model is None:
         _render_missing_model_notice()
         return
+
+    if cached_detector is None:
+        st.caption("Detector unavailable, using classifier only")
 
     threshold = float(cfg.get("confidence_threshold", 0.60))
     gap_minutes = int(cfg.get("event_gap_minutes", 30))
@@ -372,6 +576,7 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
         return
 
     rows: list[dict[str, Any]] = []
+    event_input_rows: list[dict[str, Any]] = []
     if using_demo:
         credits_df = _load_sample_credits()
         if credits_df.empty:
@@ -384,21 +589,19 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
         for idx, row in credits_df.iterrows():
             s_path = SAMPLES_DIR / str(row["sample_file"])
             rgb_img = ImageOps.exif_transpose(Image.open(s_path)).convert("RGB")
-            pred = predict_topk(rgb_img, k=1, loaded_model=loaded_model, confidence_threshold=threshold)
-            assigned = UNCERTAIN_LABEL if pred["is_uncertain"] else pred["top_label"]
             ts = base_dt + timedelta(days=idx // 2, hours=demo_hours[idx % len(demo_hours)], minutes=(idx * 7) % 50)
-            rows.append(
-                {
-                    "image_name": row["sample_file"],
-                    "camera_id": demo_cams[idx % len(demo_cams)],
-                    "timestamp": ts,
-                    "timestamp_source": "Demo timestamp",
-                    "predicted_species": assigned,
-                    "raw_top1_species": pred["top_label"],
-                    "confidence": round(pred["top_confidence"], 4),
-                    "uncertain": pred["is_uncertain"],
-                }
+            summary_row, ev_rows = _analyze_batch_frame(
+                rgb_img=rgb_img,
+                image_name=row["sample_file"],
+                camera_id=demo_cams[idx % len(demo_cams)],
+                ts=ts,
+                ts_source="Demo timestamp",
+                loaded_model=loaded_model,
+                cached_detector=cached_detector,
+                threshold=threshold,
             )
+            rows.append(summary_row)
+            event_input_rows.extend(ev_rows)
     else:
         progress = st.progress(0.0, text="Processing batch images...")
         for idx, up_file in enumerate(files):
@@ -412,37 +615,42 @@ def page_batch_activity(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]
                 ts_source = "Missing"
 
             rgb_img = ImageOps.exif_transpose(raw_img).convert("RGB")
-            pred = predict_topk(rgb_img, k=1, loaded_model=loaded_model, confidence_threshold=threshold)
-            assigned = UNCERTAIN_LABEL if pred["is_uncertain"] else pred["top_label"]
-            rows.append(
-                {
-                    "image_name": up_file.name,
-                    "camera_id": default_cam.strip() or "CAM_01",
-                    "timestamp": ts,
-                    "timestamp_source": ts_source,
-                    "predicted_species": assigned,
-                    "raw_top1_species": pred["top_label"],
-                    "confidence": round(pred["top_confidence"], 4),
-                    "uncertain": pred["is_uncertain"],
-                }
+            summary_row, ev_rows = _analyze_batch_frame(
+                rgb_img=rgb_img,
+                image_name=up_file.name,
+                camera_id=default_cam.strip() or "CAM_01",
+                ts=ts,
+                ts_source=ts_source,
+                loaded_model=loaded_model,
+                cached_detector=cached_detector,
+                threshold=threshold,
             )
+            rows.append(summary_row)
+            event_input_rows.extend(ev_rows)
             progress.progress((idx + 1) / len(files), text=f"Processed {idx + 1}/{len(files)} images")
         progress.empty()
 
     det_df = pd.DataFrame(rows)
-    events_df = build_events(det_df.rename(columns={"predicted_species": "species"}), gap_minutes=gap_minutes)
+    animal_events_input = pd.DataFrame(event_input_rows)
+    events_df = build_events(animal_events_input, gap_minutes=gap_minutes)
     rai_df, cam_days = relative_abundance_index(events_df)
-    confident_count = int((~det_df["uncertain"]).sum())
+    confident_count = int((det_df["status"] == "animal").sum())
+    empty_removed = int((det_df["status"] == "empty").sum())
+    max_group_size = int(events_df["group_size"].max()) if (not events_df.empty and "group_size" in events_df.columns) else 0
 
-    k1, k2, k3, k4 = st.columns(4)
+    k1, k2, k3, k4, k5, k6 = st.columns(6)
     with k1:
         render_kpi_card("Images", len(det_df), "Uploaded frames")
     with k2:
-        render_kpi_card("Confident Detections", confident_count, f"Uncertain: {int(det_df['uncertain'].sum())}")
+        render_kpi_card("Empty frames removed", empty_removed, "Filtered by detector")
     with k3:
-        render_kpi_card("Independent Events", len(events_df), f"{gap_minutes}-min gap rule")
+        render_kpi_card("Confident Detections", confident_count, f"Uncertain: {int(det_df['uncertain'].sum())}")
     with k4:
+        render_kpi_card("Independent Events", len(events_df), f"{gap_minutes}-min gap rule")
+    with k5:
         render_kpi_card("Species Richness", species_richness(events_df), "Distinct taxa")
+    with k6:
+        render_kpi_card("Max group size", max_group_size, "Animals seen together")
 
     st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
     tab_res, tab_ev, tab_act, tab_rai = st.tabs(["Results table", "Events", "Activity patterns", "Abundance (RAI)"])
@@ -554,8 +762,8 @@ def page_model_report(cfg: dict[str, Any]) -> None:
     selected_metrics = next(m for m in metrics_list if m["model_name"] == selected_name)
     model_out_dir = Path(selected_metrics["_output_dir"])
 
-    tab_cm, tab_curves, tab_night, tab_cov = st.tabs(
-        ["Confusion matrix", "Training curves", "Day vs simulated night", "Confidence vs coverage"]
+    tab_cm, tab_curves, tab_night, tab_cov, tab_rw = st.tabs(
+        ["Confusion matrix", "Training curves", "Day vs simulated night", "Confidence vs coverage", "Real-world test"]
     )
 
     with tab_cm:
@@ -603,6 +811,42 @@ def page_model_report(cfg: dict[str, Any]) -> None:
             render_glass_table(cov_df)
             st.caption("Justifies the 0.60 confidence cutoff: low-confidence predictions are routed to human expert review.")
 
+    with tab_rw:
+        rw_json_path = results_dir / "realworld.json"
+        rw_md_path = results_dir / "realworld.md"
+        if not rw_json_path.exists() and not rw_md_path.exists():
+            st.info("Real-world test: **not yet evaluated**. Run `python scripts/eval_realworld.py` to populate real camera-trap metrics.")
+        else:
+            if rw_json_path.exists():
+                rw_data = json.loads(rw_json_path.read_text(encoding="utf-8"))
+                ef = rw_data.get("empty_frames", {})
+                nt = rw_data.get("non_target_animals", {})
+                ov = rw_data.get("overlapping_target_species", {})
+                leg = rw_data.get("legacy_classifier_comparison", {})
+                r1, r2, r3, r4 = st.columns(4)
+                with r1:
+                    render_kpi_card("Images Tested", rw_data.get("total_images", 0), "LILA SWG Camera Traps")
+                with r2:
+                    render_kpi_card(
+                        "Empty Frame Recall",
+                        f"{ef.get('recall', 0.0):.1%}",
+                        f"Precision: {ef.get('precision', 0.0):.1%}",
+                    )
+                with r3:
+                    render_kpi_card(
+                        "Non-Target Uncertain",
+                        f"{nt.get('uncertain_rate_among_detected', 0.0):.1%}",
+                        f"Legacy empty forced: {leg.get('empty_forced_into_any_species_rate', 1.0):.0%}",
+                    )
+                with r4:
+                    render_kpi_card(
+                        "Overlapping Confident Acc",
+                        f"{ov.get('confident_acc', 0.0):.1%}",
+                        "Sambar & Wild boar only",
+                    )
+            if rw_md_path.exists():
+                st.markdown(rw_md_path.read_text(encoding="utf-8"))
+
 
 def page_about_ethics() -> None:
     """Page 5: Transparent glass methodology timeline, 4 limitations, conservation ethics, and credits."""
@@ -622,7 +866,7 @@ def page_about_ethics() -> None:
         st.markdown(
             '<div class="vd-transparent-glass vd-transparent-amber">'
             "<ol style='margin:0;padding-left:1.25rem;'>"
-            "<li><strong>Domain Gap (iNaturalist vs. Real Camera Traps):</strong> Community wildlife photographs are typically better lit, centered, and sharper than motion-triggered field camera-trap images (which suffer from blur, partial animals, and empty triggers).</li>"
+            "<li><strong>Domain Gap &amp; Real Camera-Trap Test:</strong> An ONNX MegaDetector stage (<code>MDV6-yolov10n</code>) now filters empty frames and crops animals before classification, but our real-world test sample (359 images from SWG Camera Traps in Vietnam/Laos) is small and mostly non-Indian species (only Sambar and Wild boar overlap directly).</li>"
             "<li><strong>Simulated Night Performance:</strong> Night-time scores are measured on <em>simulated</em> infrared images (InfraredSim), not genuine monochrome near-infrared camera-trap captures.</li>"
             "<li><strong>Group Split by Observation, Not Site:</strong> Grouping by occurrence_key prevents same-encounter leakage, but does not guarantee strict geographic/camera-station separation unless field camera IDs are available.</li>"
             "<li><strong>Scope:</strong> VanaDrishti is a free, India-focused species identification and analytics pipeline &mdash; it is an educational/research prototype, not a replacement for large-scale production platforms like MegaDetector or Wildlife Insights.</li>"
@@ -658,6 +902,7 @@ def page_about_ethics() -> None:
 def main() -> None:
     cfg = load_config()
     loaded_model = get_cached_model()
+    cached_detector = get_cached_detector()
 
     if "_nav_target" in st.session_state:
         target = st.session_state.pop("_nav_target")
@@ -687,9 +932,9 @@ def main() -> None:
     if active_page == "Home":
         page_home(cfg, loaded_model)
     elif active_page == "Identify":
-        page_identify(cfg, loaded_model)
+        page_identify(cfg, loaded_model, cached_detector)
     elif active_page == "Batch and Activity":
-        page_batch_activity(cfg, loaded_model)
+        page_batch_activity(cfg, loaded_model, cached_detector)
     elif active_page == "Model Report":
         page_model_report(cfg)
     elif active_page == "About and Ethics":

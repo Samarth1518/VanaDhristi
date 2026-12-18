@@ -99,7 +99,7 @@ Push the required runtime files to your Space remote:
 - `src/` (all modules)
 - `config.yaml`
 - `requirements.txt`
-- `models/best.pth`, `models/class_names.json`, `models/model_info.json` (tracked via Git LFS)
+- `models/best.pth`, `models/class_names.json`, `models/model_info.json` (tracked via Git LFS), plus `models/mdv6-yolov10n.onnx` (`9.29 MB`, standard Git)
 - `outputs/*/metrics.json`, `outputs/*/confusion_matrix.png`, `outputs/*/training_curves.png` (optional, if you want the **Model Report** page populated online)
 - `results/comparison.md`, `results/comparison.png` (optional, for the **Model Report** page)
 

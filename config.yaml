@@ -99,3 +99,12 @@ paths:
   outputs_dir: "outputs"
   results_dir: "results"
   models_dir: "models"
+
+# Animal detector stage (MegaDetector V6 YOLOv10n ONNX)
+detector:
+  model_path: "models/mdv6-yolov10n.onnx"
+  input_size: 640
+  conf_threshold: 0.20
+  iou_threshold: 0.45
+  min_box_fraction: 0.01
+  outside_target_threshold: 0.40

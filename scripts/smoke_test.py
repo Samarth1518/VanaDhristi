@@ -20,6 +20,7 @@ from src.config import load_config, resolve_project_path
 from src.dataset import build_splits
 from src.download import download_dataset
 from src.gradcam import explain
+from src.pipeline import analyze_image
 from src.predict import load_model, predict_topk
 from src.train import train_model
 from src.utils import get_logger
@@ -80,6 +81,10 @@ def run_smoke_test(skip_download: bool = False, pretrained: bool = True) -> None
         assert len(pred["predictions"]) == min(3, len(loaded.class_names))
         cam_overlay = explain(loaded.model, loaded.model_name, sample_img, class_idx=pred["top_class_idx"])
         assert cam_overlay is not None and cam_overlay.size == (224, 224)
+
+        blank_img = Image.new("RGB", (224, 224), (120, 120, 120))
+        pipe_blank = analyze_image(blank_img, loaded_model=loaded, use_detector=True)
+        assert pipe_blank["status"] in ("empty", "animal", "uncertain")
 
     # 5. Analytics check on synthetic timestamps
     logger.info("Step 5/6: Testing analytics event grouping and Plotly figure builders...")

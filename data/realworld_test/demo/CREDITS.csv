@@ -1,0 +1,11 @@
+image,true_label,raw_category,category_group,dataset,licence,demo_file
+images/empty__01_image_00047.jpg,empty,empty,empty,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,empty__01_image_00047.jpg
+images/empty__01_image_00068.jpg,empty,empty,empty,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,empty__01_image_00068.jpg
+images/empty__01_image_00073.jpg,empty,empty,empty,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,empty__01_image_00073.jpg
+images/vehicle__08_image_08096.jpg,vehicle,vehicle,human_or_vehicle,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,vehicle__08_image_08096.jpg
+images/eurasian_wild_pig__01_image_00095.jpg,Wild boar,eurasian_wild_pig,target_species,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,eurasian_wild_pig__01_image_00095.jpg
+images/eurasian_wild_pig__01_image_00262.jpg,Wild boar,eurasian_wild_pig,target_species,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,eurasian_wild_pig__01_image_00262.jpg
+images/sambar__01_image_00074.jpg,Sambar,sambar,target_species,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,sambar__01_image_00074.jpg
+images/sambar__01_image_00108.jpg,Sambar,sambar,target_species,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,sambar__01_image_00108.jpg
+images/asiatic_black_bear__03_image_00395.jpg,non_target_animal,asiatic_black_bear,non_target_animal,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,asiatic_black_bear__03_image_00395.jpg
+images/asiatic_black_bear__04_image_00159.jpg,non_target_animal,asiatic_black_bear,non_target_animal,"SWG Camera Traps (Vietnam/Laos, LILA BC)",CDLA-Permissive-1.0,asiatic_black_bear__04_image_00159.jpg

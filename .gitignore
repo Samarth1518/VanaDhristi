@@ -10,7 +10,11 @@ __pycache__/
 .pytest_cache/
 
 # Data and archives (do not commit raw downloaded images or zips)
-data/
+data/*
+!data/realworld_test/
+data/realworld_test/*
+!data/realworld_test/labels.csv
+!data/realworld_test/demo/
 *.zip
 
 # Intermediate model weights in outputs/ are ignored; final chosen weights live in models/

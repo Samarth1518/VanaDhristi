@@ -167,7 +167,18 @@ python -m src.compare
 
 ---
 
-## 8. Limitations & Ethics Summary
+## 8. Detector Stage
+
+VanaDrishti adds a lightweight two-stage detection pipeline (`src/detect.py` + `src/pipeline.py`) ahead of the `convnext_tiny` classifier:
+- **Model & Runtime:** MegaDetector V6 (`MDV6-yolov10n`, 2.27M params) exported to `models/mdv6-yolov10n.onnx` (`9.29 MB`) and executed via `onnxruntime==1.32.0` (`CPUExecutionProvider`).
+- **Measured Footprint:** `21.41 MB` RAM delta on detector load (`677.9 MB` total process RSS with both `convnext_tiny` and `MDV6-yolov10n` loaded; `8.77 s` cold start + 1st inference; `44.27 ms/image` mean detector CPU latency).
+- **Pipeline Behaviour:** Empty frames return `status="empty"`; person/vehicle-only frames return `status="human_or_vehicle"` without species classification; animal boxes are cropped with 10% padding and classified via `src/predict.py`, flagging `< 0.60` as `"Uncertain: needs expert review"` and `< 0.40` as `"possibly outside the 10 target species"`. Multi-animal frames record `animal_count` and per-event `group_size`.
+- **Real-World Check (359 LILA BC SWG Camera Trap images):** Empty-frame recall **79.7%** (precision **84.3%**), non-target uncertainty rate **68.9%**, and confident accuracy on overlapping target species (`Sambar`, `Wild boar`) **85.4%** (`results/realworld.json`).
+- **Safe Fallback:** If the detector cannot load or run, `analyze_image` silently falls back to whole-image classification (`"Detector unavailable, using classifier only"`).
+
+---
+
+## 9. Limitations & Ethics Summary
 
 - **Domain Gap:** Training images come from iNaturalist/GBIF (generally sharper and better framed than motion-triggered trail cameras).
 - **Simulated Night Scores:** `Night-Sim` metrics measure performance on synthetic `InfraredSim` transforms, not real hardware near-infrared photos.

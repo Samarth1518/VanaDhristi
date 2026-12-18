@@ -1,0 +1,74 @@
+{
+  "dataset": "SWG Camera Traps (Vietnam/Laos, LILA BC)",
+  "licence": "CDLA-Permissive-1.0",
+  "total_images": 359,
+  "breakdown": {
+    "empty": 148,
+    "target_species": 120,
+    "non_target_animal": 85,
+    "human_or_vehicle": 6
+  },
+  "empty_frames": {
+    "total_true_empty": 148,
+    "predicted_empty": 140,
+    "tp": 118,
+    "fp": 22,
+    "fn": 30,
+    "precision": 0.8429,
+    "recall": 0.7973
+  },
+  "human_or_vehicle": {
+    "total": 6,
+    "rejected_as_human_or_vehicle": 0,
+    "rejected_as_non_animal": 2,
+    "exact_rejection_rate": 0.0,
+    "non_animal_rejection_rate": 0.3333
+  },
+  "non_target_animals": {
+    "total": 85,
+    "detected_as_animal": 74,
+    "missed_as_empty": 11,
+    "flagged_uncertain_total": 51,
+    "flagged_uncertain_among_detected": 51,
+    "uncertain_rate_among_detected": 0.6892,
+    "flagged_outside_target_among_detected": 30,
+    "outside_target_rate_among_detected": 0.4054
+  },
+  "overlapping_target_species": {
+    "total": 120,
+    "detected_as_animal": 111,
+    "confident_predictions": 41,
+    "raw_top1_acc_on_detected": 0.4955,
+    "confident_acc": 0.8537,
+    "end_to_end_raw_acc": 0.4583,
+    "per_species": {
+      "Sambar": {
+        "total": 60,
+        "detected_as_animal": 57,
+        "raw_top1_acc_on_detected": 0.5088,
+        "confident_acc": 0.7917,
+        "end_to_end_raw_acc": 0.4833
+      },
+      "Wild boar": {
+        "total": 60,
+        "detected_as_animal": 54,
+        "raw_top1_acc_on_detected": 0.4815,
+        "confident_acc": 0.9412,
+        "end_to_end_raw_acc": 0.4333
+      }
+    }
+  },
+  "legacy_classifier_comparison": {
+    "empty_forced_into_confident_species_count": 7,
+    "empty_forced_into_confident_species_rate": 0.0473,
+    "empty_forced_into_any_species_rate": 1.0,
+    "human_vehicle_forced_confident_count": 0,
+    "human_vehicle_forced_confident_rate": 0.0,
+    "overlapping_species_raw_top1_acc": 0.325,
+    "overlapping_species_confident_acc": 0.7826
+  },
+  "timing_ms_per_image": {
+    "pipeline_mean_ms": 290.15,
+    "legacy_classifier_mean_ms": 161.2
+  }
+}
