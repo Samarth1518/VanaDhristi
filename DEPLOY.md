@@ -111,3 +111,7 @@ git push hf main
 ```
 
 Once the Space build completes (usually 2–4 minutes), open the Space URL and verify all 5 pages (`Home`, `Identify`, `Batch and Activity`, `Model Report`, `About and Ethics`).
+
+### Identify Polish Note
+- Bounding-box labels use `DejaVuSans.ttf` bundled with `matplotlib` (already in `requirements.txt`) so font sizing and label placement render identically on Streamlit Community Cloud and local machines.
+- Grad-CAM overlays in the **All detected animals** grid are computed lazily and cached in `st.session_state` (capped at 32 entries) to keep CPU memory bounded.

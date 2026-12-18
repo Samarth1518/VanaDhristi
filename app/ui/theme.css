@@ -453,6 +453,33 @@ input:focus-visible,
   background: rgba(246, 243, 234, 0.98) !important;
 }
 
+/* Make uploaded file name clearly visible (dark ink on light chip) */
+[data-testid="stFileUploaderFile"],
+[data-testid="stFileUploaderFile"] *,
+[data-testid="stFileUploaderFileName"],
+[data-testid="stFileUploaderFileData"],
+[data-testid="stFileUploaderFileData"] * {
+  color: #14261C !important;
+}
+
+[data-testid="stFileUploaderFile"] {
+  background: rgba(246, 243, 234, 0.94) !important;
+  border: 1px solid rgba(62, 124, 84, 0.35) !important;
+  border-radius: 10px !important;
+  padding: 0.25rem 0.5rem !important;
+}
+
+[data-testid="stFileUploaderFile"] svg {
+  fill: #14261C !important;
+  color: #14261C !important;
+}
+
+.vd-figure-card:empty,
+.vd-glass-card:empty,
+.vd-transparent-glass:empty {
+  display: none !important;
+}
+
 /* ================= UNIFORM GLASS KPI CARDS & SPECIES GRID ================= */
 .vd-glass-card {
   background: rgba(246, 243, 234, 0.9);

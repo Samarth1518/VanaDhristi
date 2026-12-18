@@ -48,3 +48,46 @@ def test_home_cta_navigation_buttons() -> None:
     btn.click().run()
     assert not at.exception
     assert at.sidebar.radio[0].value == "Batch and Activity"
+
+
+def test_identify_renders_with_detector_available_and_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Identify page renders sample results both with detector available and with detector unavailable."""
+    # 1. Detector available
+    st.cache_resource.clear()
+    at = AppTest.from_file(APP_PATH, default_timeout=60)
+    at.run()
+    at.sidebar.radio[0].set_value("Identify").run()
+    sample_btn = next(b for b in at.button if b.label == "Tiger")
+    sample_btn.click().run()
+    assert not at.exception, f"Identify raised with detector available: {at.exception}"
+
+    # 2. Detector unavailable (silent classifier-only fallback)
+    monkeypatch.setattr("src.detect.load_detector", lambda *args, **kwargs: None)
+    st.cache_resource.clear()
+    at_fb = AppTest.from_file(APP_PATH, default_timeout=60)
+    at_fb.run()
+    at_fb.sidebar.radio[0].set_value("Identify").run()
+    sample_btn_fb = next(b for b in at_fb.button if b.label == "Tiger")
+    sample_btn_fb.click().run()
+    assert not at_fb.exception, f"Identify raised with detector unavailable: {at_fb.exception}"
+    st.cache_resource.clear()
+
+
+def test_identify_renders_multiple_detections(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Identify page renders multi-animal detections, overlap flags, and All detected animals grid."""
+    monkeypatch.setattr(
+        "src.pipeline.detect_animals",
+        lambda *args, **kwargs: [
+            {"bbox": [10.0, 10.0, 180.0, 180.0], "category": "animal", "confidence": 0.91},
+            {"bbox": [40.0, 15.0, 200.0, 185.0], "category": "animal", "confidence": 0.87},
+        ],
+    )
+    st.cache_resource.clear()
+    at = AppTest.from_file(APP_PATH, default_timeout=60)
+    at.run()
+    at.sidebar.radio[0].set_value("Identify").run()
+    sample_btn = next(b for b in at.button if b.label == "Tiger")
+    sample_btn.click().run()
+    assert not at.exception, f"Identify raised with multiple detections: {at.exception}"
+    assert any("All detected animals" in m.value for m in at.markdown)
+    st.cache_resource.clear()

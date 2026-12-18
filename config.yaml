@@ -107,4 +107,5 @@ detector:
   conf_threshold: 0.20
   iou_threshold: 0.45
   min_box_fraction: 0.01
+  species_confident_threshold: 0.60
   outside_target_threshold: 0.40

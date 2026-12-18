@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from datetime import datetime, timedelta
@@ -182,21 +183,66 @@ def page_home(cfg: dict[str, Any], loaded_model: Optional[LoadedModel]) -> None:
         _navigate_to("Batch and Activity")
 
 
-def _render_status_chip(status: str) -> None:
+def _render_status_chip(status: str, all_outside_target: bool = False) -> None:
     """Render a clear status chip for Identify page pipeline results."""
     chip_map = {
         "empty": ("Empty frame", "#64748B", "rgba(100,116,139,0.14)"),
         "human_or_vehicle": ("Person or vehicle", "#D97706", "rgba(217,119,6,0.16)"),
         "animal": ("Animal", "#2E7D32", "rgba(46,125,50,0.16)"),
         "uncertain": ("Uncertain: needs expert review", "#B45309", "rgba(224,160,48,0.18)"),
+        "outside_target": ("Animal outside the 10 target species", "#B45309", "rgba(224,160,48,0.18)"),
     }
-    label, border_col, bg_col = chip_map.get(status, ("Animal", "#2E7D32", "rgba(46,125,50,0.16)"))
+    chip_key = "outside_target" if (all_outside_target and status == "uncertain") else status
+    label, border_col, bg_col = chip_map.get(chip_key, ("Animal", "#2E7D32", "rgba(46,125,50,0.16)"))
     st.markdown(
         f'<div style="display:inline-block;padding:0.3rem 0.85rem;border-radius:999px;'
         f'border:1px solid {border_col};background:{bg_col};font-weight:700;font-size:0.86rem;'
         f'margin-bottom:0.65rem;">Status: {label}</div>',
         unsafe_allow_html=True,
     )
+
+
+def _image_digest(pil_img: Image.Image) -> str:
+    """Compute a fast deterministic hash for caching per-image Grad-CAM overlays."""
+    h = hashlib.md5()
+    h.update(f"{pil_img.size[0]}x{pil_img.size[1]}:".encode("ascii"))
+    h.update(pil_img.tobytes())
+    return h.hexdigest()[:16]
+
+
+def _get_cached_gradcam(
+    img_hash: str,
+    box_idx: int,
+    loaded_model: LoadedModel,
+    crop_img: Image.Image,
+    class_idx: int,
+) -> Optional[Image.Image]:
+    """Compute Grad-CAM lazily and cache per (image hash, box index, class_idx)."""
+    cache: dict[tuple[str, int, int], Optional[Image.Image]] = st.session_state.setdefault("_gradcam_cache", {})
+    key = (img_hash, int(box_idx), int(class_idx))
+    if key in cache:
+        return cache[key]
+    cam_img = explain(
+        loaded_model.model,
+        loaded_model.model_name,
+        crop_img,
+        class_idx=class_idx,
+        img_size=loaded_model.img_size,
+    )
+    if len(cache) >= 32:
+        oldest_key = next(iter(cache))
+        cache.pop(oldest_key, None)
+    cache[key] = cam_img
+    return cam_img
+
+
+def _animal_status_chip_html(animal: dict[str, Any]) -> str:
+    """Return compact HTML status chip for a detected animal card."""
+    if animal.get("outside_target_species"):
+        return '<span class="vd-tag vd-tag-amber">Animal outside the 10 target species</span>'
+    if animal.get("uncertain"):
+        return '<span class="vd-tag vd-tag-amber">Uncertain: needs expert review</span>'
+    return '<span class="vd-tag vd-tag-green">Confident</span>'
 
 
 def page_identify(
@@ -215,7 +261,9 @@ def page_identify(
         _render_missing_model_notice()
         return
 
-    threshold = float(cfg.get("confidence_threshold", 0.60))
+    det_cfg = cfg.get("detector", {})
+    threshold = float(det_cfg.get("species_confident_threshold", cfg.get("confidence_threshold", 0.60)))
+    outside_threshold = float(det_cfg.get("outside_target_threshold", 0.40))
     credits_df = _load_sample_credits()
     detector_available = cached_detector is not None
 
@@ -291,12 +339,15 @@ def page_identify(
             detector=cached_detector,
             use_detector=bool(use_detector and detector_available),
             confidence_threshold=threshold,
+            outside_target_threshold=outside_threshold,
         )
-        _render_status_chip(analysis["status"])
+        animals = analysis["animals"]
+        all_outside = bool(animals) and all(a.get("outside_target_species") for a in animals)
+        _render_status_chip(analysis["status"], all_outside_target=all_outside)
 
         if analysis["used_detector"]:
             annotated_img = (
-                draw_detections(pil_img, analysis["detections"], analysis["animals"])
+                draw_detections(pil_img, analysis["detections"], animals)
                 if analysis["detections"]
                 else pil_img
             )
@@ -320,15 +371,24 @@ def page_identify(
             )
             return
 
-        animals = analysis["animals"]
         if analysis["used_detector"] and animals:
+            def _animal_note(a: dict[str, Any]) -> str:
+                notes: list[str] = []
+                if a.get("overlaps_another_animal"):
+                    notes.append("overlaps another animal")
+                if a.get("outside_target_species"):
+                    notes.append(a["outside_target_note"])
+                elif a.get("uncertain"):
+                    notes.append(f"Uncertain (<{threshold:.0%})")
+                return "; ".join(notes) if notes else "Confident"
+
             per_animal_rows = [
                 {
                     "#": idx + 1,
                     "Species": a["species"],
                     "Classifier Conf": f"{a['confidence']:.1%}",
                     "Detector Conf": f"{a['detector_confidence']:.1%}" if a["detector_confidence"] is not None else "N/A",
-                    "Note": a["outside_target_note"] or ("Uncertain (<60%)" if a["uncertain"] else "Confident"),
+                    "Note": _animal_note(a),
                 }
                 for idx, a in enumerate(animals)
             ]
@@ -345,13 +405,17 @@ def page_identify(
 
         selected_animal = animals[selected_idx]
         if selected_animal.get("outside_target_species"):
-            st.warning(f"Low classifier confidence (<40%): **{selected_animal['outside_target_note']}**.")
+            st.warning(f"Low classifier confidence (<{outside_threshold:.0%}): **{selected_animal['outside_target_note']}**.")
+        if selected_animal.get("overlaps_another_animal"):
+            st.warning("This crop includes part of another animal, the label may be unreliable.")
 
+        card_status = "Animal outside the 10 target species" if selected_animal.get("outside_target_species") else None
         render_confidence_ring_card(
             species_name=selected_animal["raw_species"],
             confidence=selected_animal["confidence"],
             is_uncertain=selected_animal["uncertain"],
             threshold=threshold,
+            status_label=card_status,
         )
 
         bars_html = ['<div class="vd-frosted-section"><div style="font-weight:700;margin-bottom:0.65rem;">Top-3 Species Probabilities</div>']
@@ -369,42 +433,80 @@ def page_identify(
         bars_html.append("</div>")
         st.markdown("".join(bars_html), unsafe_allow_html=True)
 
+    st.info("VanaDrishti only knows 10 Indian species. Other animals are detected but not named.")
     st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
     render_section_heading("Grad-CAM Visual Explanation")
     blend_pct = st.slider("Heatmap blend opacity (%)", min_value=0, max_value=100, value=70, step=5)
 
+    img_hash = _image_digest(pil_img)
     target_crop = selected_animal["crop_image"]
-    cam_img = explain(
-        loaded_model.model,
-        loaded_model.model_name,
-        target_crop,
+    cam_img = _get_cached_gradcam(
+        img_hash=img_hash,
+        box_idx=selected_idx,
+        loaded_model=loaded_model,
+        crop_img=target_crop,
         class_idx=selected_animal["top_class_idx"],
-        img_size=loaded_model.img_size,
     )
 
     c_cam1, c_cam2 = st.columns(2)
     with c_cam1:
-        st.markdown('<div class="vd-figure-card">', unsafe_allow_html=True)
         st.image(
             target_crop,
             caption="What the camera saw" if not analysis["used_detector"] else f"Detected animal crop #{selected_idx + 1}",
             use_container_width=True,
         )
-        st.markdown("</div>", unsafe_allow_html=True)
     with c_cam2:
-        st.markdown('<div class="vd-figure-card">', unsafe_allow_html=True)
         if cam_img is not None:
             resized_orig = ImageOps.fit(target_crop, cam_img.size, method=Image.Resampling.LANCZOS)
             blended = Image.blend(resized_orig, cam_img, alpha=blend_pct / 100.0)
             st.image(blended, caption=f"What the AI looked at ({selected_animal['raw_species']}, {blend_pct}% blend)", use_container_width=True)
         else:
             st.info("Grad-CAM overlay unavailable.")
-        st.markdown("</div>", unsafe_allow_html=True)
 
     st.info(
         "**Legend:** Warm colors (red/yellow) = stronger influence on the prediction; cool blue = background ignored. "
         "If warm regions focus on stripes, spots, antlers, or ears rather than foliage, the prediction rests on real animal features."
     )
+
+    if animals:
+        render_section_heading("All detected animals")
+        max_cards = 6
+        shown_animals = animals[:max_cards]
+        if len(animals) > max_cards:
+            st.caption(f"+{len(animals) - max_cards} more, use the selector above.")
+
+        for row_start in range(0, len(shown_animals), 3):
+            row_items = shown_animals[row_start : row_start + 3]
+            grid_cols = st.columns(len(row_items))
+            for col_offset, animal in enumerate(row_items):
+                box_idx = row_start + col_offset
+                with grid_cols[col_offset]:
+                    with st.container(border=True):
+                        st.markdown(
+                            f"**#{box_idx + 1} · {animal['species']}** (`{animal['confidence']:.1%}`)<br/>"
+                            f"{_animal_status_chip_html(animal)}",
+                            unsafe_allow_html=True,
+                        )
+                        if animal.get("overlaps_another_animal"):
+                            st.caption("Warning: This crop includes part of another animal, the label may be unreliable.")
+                        a_crop = animal["crop_image"]
+                        a_cam = _get_cached_gradcam(
+                            img_hash=img_hash,
+                            box_idx=box_idx,
+                            loaded_model=loaded_model,
+                            crop_img=a_crop,
+                            class_idx=animal["top_class_idx"],
+                        )
+                        sub_c1, sub_c2 = st.columns(2)
+                        with sub_c1:
+                            st.image(a_crop, caption="Crop", use_container_width=True)
+                        with sub_c2:
+                            if a_cam is not None:
+                                a_orig = ImageOps.fit(a_crop, a_cam.size, method=Image.Resampling.LANCZOS)
+                                a_blend = Image.blend(a_orig, a_cam, alpha=blend_pct / 100.0)
+                                st.image(a_blend, caption="Grad-CAM", use_container_width=True)
+                            else:
+                                st.caption("Grad-CAM unavailable")
 
 
 def _analyze_batch_frame(

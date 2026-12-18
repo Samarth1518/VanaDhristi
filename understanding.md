@@ -184,3 +184,8 @@ VanaDrishti adds a lightweight two-stage detection pipeline (`src/detect.py` + `
 - **Simulated Night Scores:** `Night-Sim` metrics measure performance on synthetic `InfraredSim` transforms, not real hardware near-infrared photos.
 - **Observation vs. Station Split:** Grouping by `occurrence_key` blocks same-sighting leakage, though physical camera-station separation requires field site IDs.
 - **Zero Coordinates:** Exact GPS latitude/longitude fields are never stored or displayed to protect endangered Indian wildlife from poaching.
+
+### Identify Polish
+- **Three-way classification display:** `>= 0.60` shows the species name, `0.40–<0.60` shows `Uncertain: needs expert review`, and `< 0.40` shows `Animal outside the 10 target species`, accompanied by the note that VanaDrishti only knows 10 Indian species.
+- **Overlap handling:** `compute_box_overlaps` checks pairwise IoU and covered fraction; if another animal box covers `> 30%` of a box, it is flagged `overlaps another animal` and its displayed status is capped at `Uncertain: needs expert review` while preserving the raw numeric confidence and original crop.
+- **Per-animal Grad-CAM & scaled boxes:** `page_identify` renders an **All detected animals** grid (up to 6 cards) with cached Grad-CAM overlays, and `draw_detections` scales font/line widths proportionally with bundled `DejaVuSans.ttf` while avoiding label collisions.
