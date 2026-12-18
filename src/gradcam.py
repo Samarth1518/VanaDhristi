@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 from typing import Optional
 
 import cv2
@@ -62,30 +63,56 @@ def explain(
     model.eval()
     device = next(model.parameters()).device
 
-    rgb_img = pil_image.convert("RGB")
-    # Prepare the exact spatial crop seen by the model for pixel-aligned overlay
-    transform = get_eval_transforms(img_size=img_size, night_sim=False)
-    input_tensor = transform(image=np.array(rgb_img))["image"].unsqueeze(0).to(device)
+    with torch.no_grad():
+        rgb_img = pil_image.convert("RGB")
+        # Prepare the exact spatial crop seen by the model for pixel-aligned overlay
+        transform = get_eval_transforms(img_size=img_size, night_sim=False)
+        arr = np.array(rgb_img)
+        input_tensor = transform(image=arr)["image"].unsqueeze(0).to(device)
 
-    # Reconstruct the un-normalized RGB [0, 1] image matching CenterCrop(img_size)
-    resize_target = int(round(img_size * 256 / 224))
-    arr = np.array(rgb_img)
-    h, w = arr.shape[:2]
-    scale = resize_target / float(min(h, w))
-    new_w, new_h = int(round(w * scale)), int(round(h * scale))
-    resized = cv2.resize(arr, (new_w, new_h), interpolation=cv2.INTER_AREA)
-    top = max(0, (new_h - img_size) // 2)
-    left = max(0, (new_w - img_size) // 2)
-    cropped = resized[top : top + img_size, left : left + img_size]
-    if cropped.shape[:2] != (img_size, img_size):
-        cropped = cv2.resize(cropped, (img_size, img_size), interpolation=cv2.INTER_AREA)
-    rgb_float = cropped.astype(np.float32) / 255.0
+        # Reconstruct the un-normalized RGB [0, 1] image matching CenterCrop(img_size)
+        resize_target = int(round(img_size * 256 / 224))
+        h, w = arr.shape[:2]
+        scale = resize_target / float(min(h, w))
+        new_w, new_h = int(round(w * scale)), int(round(h * scale))
+        resized = cv2.resize(arr, (new_w, new_h), interpolation=cv2.INTER_AREA)
+        top = max(0, (new_h - img_size) // 2)
+        left = max(0, (new_w - img_size) // 2)
+        cropped = resized[top : top + img_size, left : left + img_size]
+        if cropped.shape[:2] != (img_size, img_size):
+            cropped = cv2.resize(cropped, (img_size, img_size), interpolation=cv2.INTER_AREA)
+        rgb_float = cropped.astype(np.float32) / 255.0
+        del rgb_img, arr, resized, cropped
 
     target_layers = get_target_layers(model, model_name)
     targets = [ClassifierOutputTarget(int(class_idx))] if class_idx is not None else None
 
-    with GradCAM(model=model, target_layers=target_layers) as cam:
-        grayscale_cam = cam(input_tensor=input_tensor, targets=targets)[0]
+    # Only the target layer needs gradients for Grad-CAM; freezing earlier layers
+    # avoids storing full-backbone activations and parameter gradients.
+    orig_requires_grad = [(p, p.requires_grad) for p in model.parameters()]
+    target_param_ids = {id(p) for layer in target_layers for p in layer.parameters()}
+    for p, _ in orig_requires_grad:
+        p.requires_grad_(id(p) in target_param_ids)
 
-    overlay = show_cam_on_image(rgb_float, grayscale_cam, use_rgb=True)
-    return Image.fromarray(overlay)
+    cam: Optional[GradCAM] = None
+    grayscale_cam: Optional[np.ndarray] = None
+    overlay: Optional[np.ndarray] = None
+    try:
+        cam = GradCAM(model=model, target_layers=target_layers)
+        grayscale_cam = cam(input_tensor=input_tensor, targets=targets)[0]
+        with torch.no_grad():
+            overlay = show_cam_on_image(rgb_float, grayscale_cam, use_rgb=True)
+        result = Image.fromarray(overlay)
+    finally:
+        if cam is not None:
+            cam.activations_and_grads.release()
+            del cam
+        for p, req in orig_requires_grad:
+            p.requires_grad_(req)
+        model.zero_grad(set_to_none=True)
+        del input_tensor, rgb_float, grayscale_cam, overlay
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    return result

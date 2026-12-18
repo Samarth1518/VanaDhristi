@@ -90,4 +90,7 @@ def test_identify_renders_multiple_detections(monkeypatch: pytest.MonkeyPatch) -
     sample_btn.click().run()
     assert not at.exception, f"Identify raised with multiple detections: {at.exception}"
     assert any("All detected animals" in m.value for m in at.markdown)
+    show_all_btn = next(b for b in at.button if b.label == "Show heatmaps for all animals")
+    show_all_btn.click().run()
+    assert not at.exception, f"Identify raised after clicking Show heatmaps for all animals: {at.exception}"
     st.cache_resource.clear()

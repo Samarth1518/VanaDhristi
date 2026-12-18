@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 from PIL import Image, ImageOps
@@ -210,6 +211,22 @@ def _image_digest(pil_img: Image.Image) -> str:
     return h.hexdigest()[:16]
 
 
+def _to_compact_overlay_array(cam_img: Optional[Image.Image], max_side: int = 384) -> Optional[np.ndarray]:
+    """Convert a Grad-CAM PIL overlay to a compact uint8 RGB array (<= 384 px on longer side)."""
+    if cam_img is None:
+        return None
+    w, h = cam_img.size
+    longer = max(w, h)
+    if longer > max_side:
+        scale = max_side / float(longer)
+        resized = cam_img.resize(
+            (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+            Image.Resampling.BILINEAR,
+        )
+        return np.asarray(resized.convert("RGB"), dtype=np.uint8)
+    return np.asarray(cam_img.convert("RGB"), dtype=np.uint8)
+
+
 def _get_cached_gradcam(
     img_hash: str,
     box_idx: int,
@@ -217,11 +234,12 @@ def _get_cached_gradcam(
     crop_img: Image.Image,
     class_idx: int,
 ) -> Optional[Image.Image]:
-    """Compute Grad-CAM lazily and cache per (image hash, box index, class_idx)."""
-    cache: dict[tuple[str, int, int], Optional[Image.Image]] = st.session_state.setdefault("_gradcam_cache", {})
+    """Compute Grad-CAM lazily and cache compact uint8 overlays per (image hash, box index, class_idx)."""
+    cache: dict[tuple[str, int, int], Optional[np.ndarray]] = st.session_state.setdefault("_gradcam_cache", {})
     key = (img_hash, int(box_idx), int(class_idx))
     if key in cache:
-        return cache[key]
+        arr = cache[key]
+        return Image.fromarray(arr) if arr is not None else None
     cam_img = explain(
         loaded_model.model,
         loaded_model.model_name,
@@ -229,11 +247,12 @@ def _get_cached_gradcam(
         class_idx=class_idx,
         img_size=loaded_model.img_size,
     )
-    if len(cache) >= 32:
+    arr = _to_compact_overlay_array(cam_img, max_side=384)
+    if len(cache) >= 12:
         oldest_key = next(iter(cache))
         cache.pop(oldest_key, None)
-    cache[key] = cam_img
-    return cam_img
+    cache[key] = arr
+    return Image.fromarray(arr) if arr is not None else None
 
 
 def _animal_status_chip_html(animal: dict[str, Any]) -> str:
@@ -470,43 +489,57 @@ def page_identify(
 
     if animals:
         render_section_heading("All detected animals")
-        max_cards = 6
-        shown_animals = animals[:max_cards]
-        if len(animals) > max_cards:
-            st.caption(f"+{len(animals) - max_cards} more, use the selector above.")
+        show_all_active = st.session_state.get("_show_all_gradcam_hash") == img_hash
+        if not show_all_active:
+            if st.button("Show heatmaps for all animals", key="show_all_animals_gradcam_btn"):
+                st.session_state["_show_all_gradcam_hash"] = img_hash
+                show_all_active = True
 
-        for row_start in range(0, len(shown_animals), 3):
-            row_items = shown_animals[row_start : row_start + 3]
-            grid_cols = st.columns(len(row_items))
-            for col_offset, animal in enumerate(row_items):
-                box_idx = row_start + col_offset
-                with grid_cols[col_offset]:
-                    with st.container(border=True):
-                        st.markdown(
-                            f"**#{box_idx + 1} · {animal['species']}** (`{animal['confidence']:.1%}`)<br/>"
-                            f"{_animal_status_chip_html(animal)}",
-                            unsafe_allow_html=True,
-                        )
-                        if animal.get("overlaps_another_animal"):
-                            st.caption("Warning: This crop includes part of another animal, the label may be unreliable.")
-                        a_crop = animal["crop_image"]
-                        a_cam = _get_cached_gradcam(
-                            img_hash=img_hash,
-                            box_idx=box_idx,
-                            loaded_model=loaded_model,
-                            crop_img=a_crop,
-                            class_idx=animal["top_class_idx"],
-                        )
-                        sub_c1, sub_c2 = st.columns(2)
-                        with sub_c1:
-                            st.image(a_crop, caption="Crop", use_container_width=True)
-                        with sub_c2:
-                            if a_cam is not None:
-                                a_orig = ImageOps.fit(a_crop, a_cam.size, method=Image.Resampling.LANCZOS)
-                                a_blend = Image.blend(a_orig, a_cam, alpha=blend_pct / 100.0)
-                                st.image(a_blend, caption="Grad-CAM", use_container_width=True)
-                            else:
-                                st.caption("Grad-CAM unavailable")
+        if show_all_active:
+            max_cards = 6
+            shown_animals = animals[:max_cards]
+            if len(animals) > max_cards:
+                st.caption(f"+{len(animals) - max_cards} more, use the selector above.")
+
+            # Compute any missing heatmaps one at a time (never in parallel)
+            per_animal_cams: list[Optional[Image.Image]] = []
+            for box_idx, animal in enumerate(shown_animals):
+                per_animal_cams.append(
+                    _get_cached_gradcam(
+                        img_hash=img_hash,
+                        box_idx=box_idx,
+                        loaded_model=loaded_model,
+                        crop_img=animal["crop_image"],
+                        class_idx=animal["top_class_idx"],
+                    )
+                )
+
+            for row_start in range(0, len(shown_animals), 3):
+                row_items = shown_animals[row_start : row_start + 3]
+                grid_cols = st.columns(len(row_items))
+                for col_offset, animal in enumerate(row_items):
+                    box_idx = row_start + col_offset
+                    with grid_cols[col_offset]:
+                        with st.container(border=True):
+                            st.markdown(
+                                f"**#{box_idx + 1} · {animal['species']}** (`{animal['confidence']:.1%}`)<br/>"
+                                f"{_animal_status_chip_html(animal)}",
+                                unsafe_allow_html=True,
+                            )
+                            if animal.get("overlaps_another_animal"):
+                                st.caption("Warning: This crop includes part of another animal, the label may be unreliable.")
+                            a_crop = animal["crop_image"]
+                            a_cam = per_animal_cams[box_idx]
+                            sub_c1, sub_c2 = st.columns(2)
+                            with sub_c1:
+                                st.image(a_crop, caption="Crop", use_container_width=True)
+                            with sub_c2:
+                                if a_cam is not None:
+                                    a_orig = ImageOps.fit(a_crop, a_cam.size, method=Image.Resampling.LANCZOS)
+                                    a_blend = Image.blend(a_orig, a_cam, alpha=blend_pct / 100.0)
+                                    st.image(a_blend, caption="Grad-CAM", use_container_width=True)
+                                else:
+                                    st.caption("Grad-CAM unavailable")
 
 
 def _analyze_batch_frame(
